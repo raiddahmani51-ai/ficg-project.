@@ -1,0 +1,13 @@
+node_modules
+dist
+android
+android_ficg
+backup_gta6_v1
+.git
+.env
+.env.*
+!.env.example
+data/*.db*
+data/uploads/*
+data/releases/*
+*.log

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="vice_obsidian">#0D0D10</color>
+    <color name="vice_surface">#18181D</color>
+    <color name="vice_coral">#F43F5E</color>
+    <color name="vice_gold">#F59E0B</color>
+    <color name="vice_ivory">#F4F2ED</color>
+</resources>

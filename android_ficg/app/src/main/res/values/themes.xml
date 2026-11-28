@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.FICG" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ficg_black</item>
+        <item name="android:statusBarColor">@color/ficg_black</item>
+        <item name="android:navigationBarColor">@color/ficg_black</item>
+    </style>
+    <color name="ficg_black">#0D0D10</color>
+</resources>

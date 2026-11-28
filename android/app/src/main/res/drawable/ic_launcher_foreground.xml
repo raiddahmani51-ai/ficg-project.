@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Stylized VI / 6 geometric emblem in Vice Coral & Gold -->
+    <path
+        android:fillColor="#F43F5E"
+        android:pathData="M34,34 L46,34 L54,60 L62,34 L74,34 L59,74 L49,74 Z" />
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M68,62 L76,62 L76,74 L68,74 Z" />
+</vector>

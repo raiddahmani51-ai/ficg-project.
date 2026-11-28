@@ -1,0 +1,6 @@
+{
+  "name": "Face Intel Community Gaming (FICG)",
+  "description": "منصة Face Intel Community Gaming العالمية للاعبين: مجتمع البلدان، أخبار الألعاب وأرشيف GTA 6، والأكواد السرية دون إنترنت.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

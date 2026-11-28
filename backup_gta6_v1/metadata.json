@@ -1,0 +1,6 @@
+{
+  "name": "فايس إنتل 6 — أرشيف جي تي اي 6",
+  "description": "منصة عربية شاملة تغطي تسريبات جي تي اي 6، آخر الأخبار الرسمية، خريطة ولاية ليونيدا، الجدول الزمني للأحداث، وموسوعة الأكواد والأسرار الخفية.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
