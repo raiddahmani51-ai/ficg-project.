@@ -1,7 +1,13 @@
-import {Lock, Plus, RefreshCw, Shield, Trash2} from 'lucide-react';
+import {Crown, Flag, Gamepad2, Lock, Plus, RefreshCw, Shield, Trash2} from 'lucide-react';
 import {FormEvent, useEffect, useState} from 'react';
 import {apiRequest, setMemoryTokens} from '../services/api';
-import {GameCode, GameInfo, NewsArticle, SyncManifest} from '../types/ficg';
+import {
+  AdminReportItem,
+  GameCode,
+  GameInfo,
+  NewsArticle,
+  SyncManifest,
+} from '../types/ficg';
 
 interface AdminSyncViewProps {
   games: GameInfo[];
@@ -44,10 +50,34 @@ export function AdminSyncView({
   const [codePcValue, setCodePcValue] = useState('');
   const [codeMobileValue, setCodeMobileValue] = useState('');
 
+  // Add Extensible Game form
+  const [newGameName, setNewGameName] = useState('');
+  const [newGameCategory, setNewGameCategory] = useState('Action');
+  const [newGameDeveloper, setNewGameDeveloper] = useState('');
+  const [newGameDescription, setNewGameDescription] = useState('');
+  const [newGameUpdateNote, setNewGameUpdateNote] = useState('');
+
+  // Moderation Queue & Server VIP Grant
+  const [reports, setReports] = useState<AdminReportItem[]>([]);
+  const [vipTargetUsername, setVipTargetUsername] = useState('');
+  const [vipPlanCode, setVipPlanCode] = useState('vip_monthly');
+
+  const loadReports = async () => {
+    try {
+      const r = await apiRequest<{reports: AdminReportItem[]}>('/api/admin/reports');
+      setReports(r.reports);
+    } catch {
+      // ignore if not authenticated yet
+    }
+  };
+
   const loadStatus = async () => {
     try {
       const s = await apiRequest<AdminStatusResponse>('/api/admin/status');
       setStatus(s);
+      if (s.isAdminAuthenticated) {
+        loadReports();
+      }
     } catch {
       // Ignore network errors while offline
     }
@@ -89,6 +119,76 @@ export function AdminSyncView({
     }
   };
 
+  const handleAddGame = async (e: FormEvent) => {
+    e.preventDefault();
+    setFeedback('');
+    try {
+      await apiRequest('/api/admin/games', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: newGameName,
+          category: newGameCategory,
+          genre: newGameCategory,
+          developer: newGameDeveloper,
+          description: newGameDescription,
+          latestUpdateNote: newGameUpdateNote,
+        }),
+      });
+      setNewGameName('');
+      setNewGameDeveloper('');
+      setNewGameDescription('');
+      setNewGameUpdateNote('');
+      await onAfterAdminMutation();
+      setFeedback('تمت إضافة قسم اللعبة الجديد وتحديث حزمة المزامنة.');
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'تعذر إضافة قسم اللعبة');
+    }
+  };
+
+  const handleModerate = async (
+    report: AdminReportItem,
+    action: 'hide' | 'restore' | 'dismiss'
+  ) => {
+    setFeedback('');
+    try {
+      await apiRequest('/api/admin/moderate', {
+        method: 'POST',
+        body: JSON.stringify({
+          reportId: report.id,
+          targetType: report.targetType,
+          targetId: report.targetId,
+          action,
+        }),
+      });
+      await loadReports();
+      setFeedback('تم تنفيذ إجراء الإشراف وتحديث حالة البلاغ.');
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'فشل تنفيذ الإجراء');
+    }
+  };
+
+  const handleVipGrant = async (revoke: boolean) => {
+    setFeedback('');
+    try {
+      const res = await apiRequest<{username: string; isVip: boolean}>('/api/admin/vip/grant', {
+        method: 'POST',
+        body: JSON.stringify({
+          username: vipTargetUsername,
+          planCode: vipPlanCode,
+          revoke,
+        }),
+      });
+      setFeedback(
+        res.isVip
+          ? `تم تفعيل VIP من الخادم للحساب @${res.username}`
+          : `تم سحب حالة VIP للحساب @${res.username}`
+      );
+      setVipTargetUsername('');
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'تعذر تحديث حالة VIP');
+    }
+  };
+
   const handleAddNews = async (e: FormEvent) => {
     e.preventDefault();
     setFeedback('');
@@ -113,8 +213,14 @@ export function AdminSyncView({
   };
 
   const handleDeleteNews = async (id: string) => {
-    await apiRequest(`/api/admin/news/${id}`, {method: 'DELETE'});
-    await onAfterAdminMutation();
+    setFeedback('');
+    try {
+      await apiRequest(`/api/admin/news/${encodeURIComponent(id)}`, {method: 'DELETE'});
+      await onAfterAdminMutation();
+      setFeedback('تم حذف الخبر وتحديث حزمة المزامنة.');
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'تعذر حذف الخبر');
+    }
   };
 
   const handleAddCode = async (e: FormEvent) => {
@@ -143,8 +249,14 @@ export function AdminSyncView({
   };
 
   const handleDeleteCode = async (id: string) => {
-    await apiRequest(`/api/admin/codes/${id}`, {method: 'DELETE'});
-    await onAfterAdminMutation();
+    setFeedback('');
+    try {
+      await apiRequest(`/api/admin/codes/${encodeURIComponent(id)}`, {method: 'DELETE'});
+      await onAfterAdminMutation();
+      setFeedback('تم حذف الكود وتحديث حزمة المزامنة.');
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'تعذر حذف الكود');
+    }
   };
 
   if (!status) {
@@ -158,7 +270,7 @@ export function AdminSyncView({
   if (!status.isAdminAuthenticated) {
     return (
       <div className="mx-auto max-w-md px-4 py-12">
-        <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#18181D] p-6 space-y-5">
+        <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#090612] p-6 space-y-5">
           <div className="flex items-center gap-2.5">
             <Lock className="h-5 w-5 text-[#EC4899]" />
             <h1 className="font-display text-xl font-bold text-slate-900 dark:text-[#F4F2ED]">
@@ -170,7 +282,7 @@ export function AdminSyncView({
 
           <p className="text-xs leading-relaxed text-slate-600 dark:text-[#9CA3AF]">
             {status.isConfigured
-              ? 'أدخل رمز المدير المحمي لإدارة الأخبار والأكواد ونشر التحديث الأسبوعي.'
+              ? 'أدخل رمز المدير المحمي لإدارة الأخبار والأكواد وأقسام الألعاب والإشراف.'
               : 'لم يتم تعيين رمز المدير بعد. اختر رمزاً قوياً (8 أحرف على الأقل) لحماية لوحة الإدارة بشكل دائم.'}
           </p>
 
@@ -188,7 +300,7 @@ export function AdminSyncView({
               value={passcode}
               onChange={(e) => setPasscode(e.target.value)}
               placeholder="رمز المدير"
-              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#0D0D10] px-3.5 py-2.5 text-sm text-slate-900 dark:text-[#F4F2ED]"
+              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black px-3.5 py-2.5 text-sm text-slate-900 dark:text-[#F4F2ED]"
             />
             <button
               type="submit"
@@ -209,7 +321,7 @@ export function AdminSyncView({
           <Shield className="h-5 w-5 text-[#EC4899]" />
           <div>
             <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-[#F4F2ED]">
-              لوحة المدير: إدارة الأخبار والأكواد والتحديث الأسبوعي
+              لوحة المدير: الألعاب، الأخبار، الإشراف، وVIP
             </h1>
             <p className="text-xs text-slate-500 dark:text-[#9CA3AF]">
               الإصدار الحالي للمزامنة: v{manifest?.releaseVersion || 1} · {manifest?.releaseLabel}
@@ -225,7 +337,7 @@ export function AdminSyncView({
       )}
 
       {/* Weekly Release Publisher */}
-      <section className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#18181D] p-6 space-y-4">
+      <section className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#090612] p-6 space-y-4">
         <h2 className="font-display text-lg font-bold text-slate-900 dark:text-[#F4F2ED]">
           نشر التحديث الأسبوعي للمستخدمين (مزامنة تلقائية)
         </h2>
@@ -235,7 +347,7 @@ export function AdminSyncView({
             value={weeklyLabel}
             onChange={(e) => setWeeklyLabel(e.target.value)}
             placeholder="عنوان التحديث (مثال: التحديث الأسبوعي — حزمة نهاية نوفمبر)"
-            className="flex-1 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#0D0D10] px-3.5 py-2 text-sm text-slate-900 dark:text-[#F4F2ED]"
+            className="flex-1 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black px-3.5 py-2 text-sm text-slate-900 dark:text-[#F4F2ED]"
           />
           <button
             type="button"
@@ -248,9 +360,184 @@ export function AdminSyncView({
         </div>
       </section>
 
+      {/* Extensible Games & VIP Server Grant */}
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+        <section className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#090612] p-6 space-y-4">
+          <h2 className="font-display text-lg font-bold text-slate-900 dark:text-[#F4F2ED] flex items-center gap-2">
+            <Gamepad2 className="h-5 w-5 text-[#EC4899]" />
+            <span>إضافة قسم لعبة جديدة بسهولة ({games.length})</span>
+          </h2>
+          <form onSubmit={handleAddGame} className="space-y-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <input
+                type="text"
+                required
+                value={newGameName}
+                onChange={(e) => setNewGameName(e.target.value)}
+                placeholder="اسم اللعبة (مثال: Counter-Strike 2)"
+                className="rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black px-3 py-2 text-sm text-slate-900 dark:text-[#F4F2ED]"
+              />
+              <select
+                value={newGameCategory}
+                onChange={(e) => setNewGameCategory(e.target.value)}
+                className="rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black px-3 py-2 text-sm text-slate-900 dark:text-[#F4F2ED]"
+              >
+                <option value="Open World">Open World</option>
+                <option value="Battle Royale">Battle Royale</option>
+                <option value="Sandbox">Sandbox</option>
+                <option value="FPS">FPS</option>
+                <option value="Sports">Sports</option>
+                <option value="Action">Action</option>
+              </select>
+            </div>
+            <input
+              type="text"
+              value={newGameDeveloper}
+              onChange={(e) => setNewGameDeveloper(e.target.value)}
+              placeholder="المطور (اختياري)"
+              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black px-3 py-2 text-sm text-slate-900 dark:text-[#F4F2ED]"
+            />
+            <input
+              type="text"
+              value={newGameDescription}
+              onChange={(e) => setNewGameDescription(e.target.value)}
+              placeholder="وصف مختصر للقسم..."
+              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black px-3 py-2 text-sm text-slate-900 dark:text-[#F4F2ED]"
+            />
+            <input
+              type="text"
+              value={newGameUpdateNote}
+              onChange={(e) => setNewGameUpdateNote(e.target.value)}
+              placeholder="ملاحظة آخر تحديث (اختياري)"
+              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black px-3 py-2 text-sm text-slate-900 dark:text-[#F4F2ED]"
+            />
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#8B5CF6] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>إنشاء قسم اللعبة</span>
+            </button>
+          </form>
+        </section>
+
+        <section className="rounded-2xl border border-[#F59E0B]/35 bg-white dark:bg-[#090612] p-6 space-y-4">
+          <h2 className="font-display text-lg font-bold text-slate-900 dark:text-[#F4F2ED] flex items-center gap-2">
+            <Crown className="h-5 w-5 text-[#F59E0B]" />
+            <span>التحكم في اشتراكات VIP عبر الخادم</span>
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-[#9CA3AF]">
+            يتم تفعيل أو إلغاء حالة VIP في جدول الاشتراكات على الخادم فقط ولا يمكن تفعيله من الواجهة.
+          </p>
+          <div className="space-y-3">
+            <input
+              type="text"
+              dir="ltr"
+              value={vipTargetUsername}
+              onChange={(e) => setVipTargetUsername(e.target.value)}
+              placeholder="username or email"
+              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black px-3 py-2 text-sm text-slate-900 dark:text-[#F4F2ED]"
+            />
+            <select
+              value={vipPlanCode}
+              onChange={(e) => setVipPlanCode(e.target.value)}
+              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black px-3 py-2 text-sm text-slate-900 dark:text-[#F4F2ED]"
+            >
+              <option value="vip_monthly">VIP Monthly Pass</option>
+              <option value="vip_annual">VIP Annual Pass</option>
+            </select>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => handleVipGrant(false)}
+                disabled={!vipTargetUsername.trim()}
+                className="rounded-lg bg-[#F59E0B] px-4 py-2 text-xs font-bold text-black disabled:opacity-50 cursor-pointer"
+              >
+                منح VIP موثق
+              </button>
+              <button
+                type="button"
+                onClick={() => handleVipGrant(true)}
+                disabled={!vipTargetUsername.trim()}
+                className="rounded-lg border border-[#F43F5E]/40 px-4 py-2 text-xs font-semibold text-[#F43F5E] disabled:opacity-50 cursor-pointer"
+              >
+                سحب VIP
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* Reports Moderation Queue */}
+      <section className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#090612] p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-lg font-bold text-slate-900 dark:text-[#F4F2ED] flex items-center gap-2">
+            <Flag className="h-5 w-5 text-[#F43F5E]" />
+            <span>بلاغات المحتوى والإشراف ({reports.length})</span>
+          </h2>
+          <button
+            type="button"
+            onClick={loadReports}
+            className="text-xs font-semibold text-[#EC4899] cursor-pointer"
+          >
+            تحديث القائمة
+          </button>
+        </div>
+
+        {reports.length === 0 ? (
+          <p className="text-xs text-slate-500 dark:text-[#9CA3AF]">
+            لا توجد بلاغات مسجلة حالياً.
+          </p>
+        ) : (
+          <div className="divide-y divide-slate-200 dark:divide-white/10 max-h-72 overflow-y-auto">
+            {reports.map((rep) => (
+              <div
+                key={rep.id}
+                className="py-3 flex flex-wrap items-center justify-between gap-3"
+              >
+                <div className="space-y-1 min-w-0 flex-1">
+                  <div className="text-[11px] text-[#EC4899]">
+                    {rep.targetType} · @{rep.reporterUsername} · [{rep.status}]
+                  </div>
+                  <div className="text-xs font-semibold text-slate-900 dark:text-[#F4F2ED] truncate">
+                    {rep.targetPreview || rep.targetId}
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-[#9CA3AF]">
+                    {rep.reason}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleModerate(rep, 'hide')}
+                    className="rounded-md bg-[#F43F5E] px-2.5 py-1.5 text-[11px] font-semibold text-white cursor-pointer"
+                  >
+                    إخفاء
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleModerate(rep, 'restore')}
+                    className="rounded-md border border-slate-200 dark:border-white/15 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-[#D1D5DB] cursor-pointer"
+                  >
+                    استعادة
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleModerate(rep, 'dismiss')}
+                    className="rounded-md border border-slate-200 dark:border-white/15 px-2.5 py-1.5 text-[11px] text-slate-500 cursor-pointer"
+                  >
+                    تجاهل
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         {/* Add News Form & List */}
-        <section className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#18181D] p-6 space-y-5">
+        <section className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#090612] p-6 space-y-5">
           <h2 className="font-display text-lg font-bold text-slate-900 dark:text-[#F4F2ED]">
             إضافة وإدارة الأخبار ({news.length})
           </h2>
@@ -259,7 +546,7 @@ export function AdminSyncView({
             <select
               value={newsGameId}
               onChange={(e) => setNewsGameId(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#0D0D10] px-3 py-2 text-sm text-slate-900 dark:text-[#F4F2ED]"
+              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black px-3 py-2 text-sm text-slate-900 dark:text-[#F4F2ED]"
             >
               {games.map((g) => (
                 <option key={g.id} value={g.id}>
@@ -273,7 +560,7 @@ export function AdminSyncView({
               value={newsTitle}
               onChange={(e) => setNewsTitle(e.target.value)}
               placeholder="عنوان الخبر"
-              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#0D0D10] px-3 py-2 text-sm text-slate-900 dark:text-[#F4F2ED]"
+              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black px-3 py-2 text-sm text-slate-900 dark:text-[#F4F2ED]"
             />
             <textarea
               required
@@ -281,7 +568,7 @@ export function AdminSyncView({
               value={newsSummary}
               onChange={(e) => setNewsSummary(e.target.value)}
               placeholder="ملخص وتفاصيل الخبر..."
-              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#0D0D10] p-3 text-sm text-slate-900 dark:text-[#F4F2ED]"
+              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black p-3 text-sm text-slate-900 dark:text-[#F4F2ED]"
             />
             <div className="flex items-center justify-between gap-2">
               <input
@@ -289,7 +576,7 @@ export function AdminSyncView({
                 value={newsCategory}
                 onChange={(e) => setNewsCategory(e.target.value)}
                 placeholder="التصنيف"
-                className="w-40 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#0D0D10] px-3 py-2 text-xs text-slate-900 dark:text-[#F4F2ED]"
+                className="w-40 rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black px-3 py-2 text-xs text-slate-900 dark:text-[#F4F2ED]"
               />
               <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-[#9CA3AF]">
                 <input
@@ -334,7 +621,7 @@ export function AdminSyncView({
         </section>
 
         {/* Add Codes Form & List */}
-        <section className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#18181D] p-6 space-y-5">
+        <section className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#090612] p-6 space-y-5">
           <h2 className="font-display text-lg font-bold text-slate-900 dark:text-[#F4F2ED]">
             إضافة وإدارة أكواد الألعاب ({codes.length})
           </h2>
@@ -343,7 +630,7 @@ export function AdminSyncView({
             <select
               value={codeGameId}
               onChange={(e) => setCodeGameId(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#0D0D10] px-3 py-2 text-sm text-slate-900 dark:text-[#F4F2ED]"
+              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black px-3 py-2 text-sm text-slate-900 dark:text-[#F4F2ED]"
             >
               {games.map((g) => (
                 <option key={g.id} value={g.id}>
@@ -357,7 +644,7 @@ export function AdminSyncView({
               value={codeTitle}
               onChange={(e) => setCodeTitle(e.target.value)}
               placeholder="اسم الكود أو الشفرة"
-              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#0D0D10] px-3 py-2 text-sm text-slate-900 dark:text-[#F4F2ED]"
+              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black px-3 py-2 text-sm text-slate-900 dark:text-[#F4F2ED]"
             />
             <input
               type="text"
@@ -365,7 +652,7 @@ export function AdminSyncView({
               value={codeEffect}
               onChange={(e) => setCodeEffect(e.target.value)}
               placeholder="تأثير الكود أو المكافأة"
-              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#0D0D10] px-3 py-2 text-sm text-slate-900 dark:text-[#F4F2ED]"
+              className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black px-3 py-2 text-sm text-slate-900 dark:text-[#F4F2ED]"
             />
             <div className="grid grid-cols-2 gap-2">
               <input
@@ -375,7 +662,7 @@ export function AdminSyncView({
                 value={codePcValue}
                 onChange={(e) => setCodePcValue(e.target.value)}
                 placeholder="PC / Redeem Code"
-                className="rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#0D0D10] px-3 py-2 text-xs font-mono text-slate-900 dark:text-[#F4F2ED]"
+                className="rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black px-3 py-2 text-xs font-mono text-slate-900 dark:text-[#F4F2ED]"
               />
               <input
                 type="text"
@@ -383,7 +670,7 @@ export function AdminSyncView({
                 value={codeMobileValue}
                 onChange={(e) => setCodeMobileValue(e.target.value)}
                 placeholder="Mobile / Phone Code"
-                className="rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#0D0D10] px-3 py-2 text-xs font-mono text-slate-900 dark:text-[#F4F2ED]"
+                className="rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black px-3 py-2 text-xs font-mono text-slate-900 dark:text-[#F4F2ED]"
               />
             </div>
             <button

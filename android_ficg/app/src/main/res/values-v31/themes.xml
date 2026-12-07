@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.FICG.Splash" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ficg_splash_black</item>
+        <item name="android:statusBarColor">@color/ficg_splash_black</item>
+        <item name="android:navigationBarColor">@color/ficg_splash_black</item>
+        <item name="android:windowSplashScreenBackground">@color/ficg_splash_black</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_transparent_icon</item>
+    </style>
+</resources>

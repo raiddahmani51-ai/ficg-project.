@@ -19,14 +19,18 @@ yarn-error.log*
 *.pfx
 *.jks
 *.keystore
+keystore.properties
 **/keystore.properties
 **/google-services.json
 **/firebase-applet-config.json
 
-# SQLite Database & Runtime Data
+# SQLite Database, Backups & Runtime Data
+backups/
+data/
 data/*.db
 data/*.db-shm
 data/*.db-wal
+data/.session_secret
 data/uploads/*
 data/releases/*
 

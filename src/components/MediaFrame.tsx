@@ -24,6 +24,8 @@ export function MediaFrame({
         <img
           src={src}
           alt={alt}
+          loading="lazy"
+          decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setHasError(true)}
           className={`w-full h-full object-cover transition-transform duration-500 ${imgClassName}`}

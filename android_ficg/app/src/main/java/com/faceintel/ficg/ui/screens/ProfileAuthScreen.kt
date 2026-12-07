@@ -7,25 +7,30 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.faceintel.ficg.BuildConfig
 import com.faceintel.ficg.data.ApiException
 import com.faceintel.ficg.data.FicgApiClient
 import com.faceintel.ficg.data.SecureTokenStore
 import com.faceintel.ficg.i18n.SUPPORTED_LANGUAGES
+import com.faceintel.ficg.i18n.getExtraStrings
 import com.faceintel.ficg.i18n.getLanguageLabel
 import com.faceintel.ficg.i18n.getStrings
 import com.faceintel.ficg.i18n.translateErrorCode
-import com.faceintel.ficg.model.CountryOption
-import com.faceintel.ficg.model.UserProfile
+import com.faceintel.ficg.model.*
+import com.faceintel.ficg.ui.components.UserBadgesRow
 import com.faceintel.ficg.ui.theme.*
 import kotlinx.coroutines.launch
 
@@ -38,6 +43,12 @@ fun ProfileAuthScreen(
     onChangeLanguage: (String) -> Unit,
     darkTheme: Boolean,
     onToggleTheme: (Boolean) -> Unit,
+    fontScale: Float = 1.0f,
+    onFontScaleChange: (Float) -> Unit = {},
+    highContrast: Boolean = false,
+    onHighContrastChange: (Boolean) -> Unit = {},
+    reducedMotion: Boolean = false,
+    onReducedMotionChange: (Boolean) -> Unit = {},
     user: UserProfile?,
     onUserChange: (UserProfile?) -> Unit,
     countries: List<CountryOption>,
@@ -46,6 +57,7 @@ fun ProfileAuthScreen(
     onSyncNow: () -> Unit
 ) {
     val s = getStrings(language)
+    val extra = getExtraStrings(language)
     val coroutine = rememberCoroutineScope()
 
     var mode by remember { mutableStateOf("register") }
@@ -54,18 +66,43 @@ fun ProfileAuthScreen(
     var displayName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var birthYear by remember { mutableStateOf("") }
     var countryCode by remember { mutableStateOf("DZ") }
     var regionState by remember { mutableStateOf("") }
     var regLanguage by remember(language) { mutableStateOf(language) }
     var selectedPlatforms by remember { mutableStateOf(listOf("Mobile", "PC")) }
     var isMinor by remember { mutableStateOf(false) }
+    var accountType by remember { mutableStateOf("personal") }
+    var storeName by remember { mutableStateOf("") }
+    var guardianEmail by remember { mutableStateOf("") }
 
     var editDisplayName by remember(user) { mutableStateOf(user?.displayName ?: "") }
     var editCountryCode by remember(user) { mutableStateOf(user?.countryCode ?: "DZ") }
     var editRegionState by remember(user) { mutableStateOf(user?.regionState ?: "") }
     var editPlatforms by remember(user) { mutableStateOf(user?.platforms ?: listOf("Mobile")) }
     var editBio by remember(user) { mutableStateOf(user?.bio ?: "") }
-    var editAllowDm by remember(user) { mutableStateOf(user?.allowDmFrom ?: "friends") }
+    var editIsPrivate by remember(user) { mutableStateOf(user?.isPrivate ?: false) }
+    var editAllowDm by remember(user) { mutableStateOf(if (user?.allowDmFrom == "nobody") "nobody" else "friends") }
+    var editAllowFriendRequests by remember(user) {
+        mutableStateOf(if (user?.allowFriendRequestsFrom == "nobody") "nobody" else "everyone")
+    }
+    var editAllowReposts by remember(user) { mutableStateOf(user?.allowReposts ?: true) }
+    var editYoutube by remember(user) { mutableStateOf(user?.socialLinks?.get("youtube") ?: "") }
+    var editDiscord by remember(user) { mutableStateOf(user?.socialLinks?.get("discord") ?: "") }
+
+    var vipStatus by remember { mutableStateOf<VipStatusResponse?>(null) }
+    var vipPlans by remember { mutableStateOf<List<VipPlan>>(emptyList()) }
+    var vipFeedback by remember { mutableStateOf("") }
+    var vipLoading by remember { mutableStateOf(false) }
+
+    var blockedUsers by remember { mutableStateOf<List<BlockedUserItem>>(emptyList()) }
+    var followRequests by remember { mutableStateOf<List<FollowRequestItem>>(emptyList()) }
+    var draftsList by remember { mutableStateOf<List<DraftItem>>(emptyList()) }
+    var savedVideos by remember { mutableStateOf<List<ShortVideo>>(emptyList()) }
+    var sessionsList by remember { mutableStateOf<List<UserSessionItem>>(emptyList()) }
+    var currentPw by remember { mutableStateOf("") }
+    var newPw by remember { mutableStateOf("") }
+    var securityMsg by remember { mutableStateOf("") }
 
     var serverUrlInput by remember { mutableStateOf(store.getServerBaseUrl()) }
     var showCountryMenu by remember { mutableStateOf(false) }
@@ -77,6 +114,25 @@ fun ProfileAuthScreen(
 
     val activeCountry = countries.find { it.code == if (user != null) editCountryCode else countryCode } ?: countries.first()
     fun countryName(c: CountryOption): String = if (language == "ar") c.nameAr else c.nameEn
+
+    LaunchedEffect(user?.id) {
+        if (user != null) {
+            runCatching { api.fetchVipStatus() }.onSuccess { vipStatus = it }
+            runCatching { api.fetchVipPlans() }.onSuccess { vipPlans = it.plans }
+            runCatching { api.fetchBlockedUsers() }.onSuccess { blockedUsers = it }
+            runCatching { api.fetchFollowRequests() }.onSuccess { followRequests = it }
+            runCatching { api.fetchDrafts() }.onSuccess { draftsList = it }
+            runCatching { api.fetchSavedVideos() }.onSuccess { savedVideos = it }
+            runCatching { api.fetchSessions() }.onSuccess { sessionsList = it }
+        } else {
+            vipStatus = null
+            blockedUsers = emptyList()
+            followRequests = emptyList()
+            draftsList = emptyList()
+            savedVideos = emptyList()
+            sessionsList = emptyList()
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -244,8 +300,23 @@ fun ProfileAuthScreen(
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
+                            OutlinedTextField(
+                                value = birthYear,
+                                onValueChange = { raw ->
+                                    val digits = raw.filter { it.isDigit() }.take(4)
+                                    birthYear = digits
+                                    val yr = digits.toIntOrNull()
+                                    val currentYr = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+                                    if (yr != null && digits.length == 4 && currentYr - yr in 0..17) {
+                                        isMinor = true
+                                    }
+                                },
+                                label = { Text(extra.birthYearLabel, fontSize = 12.sp) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
 
-                            // Country Dropdown
                             Box {
                                 OutlinedButton(onClick = { showCountryMenu = true }, modifier = Modifier.fillMaxWidth()) {
                                     Text("${s.countryLabel}: ${activeCountry.flag} ${countryName(activeCountry)}")
@@ -264,7 +335,6 @@ fun ProfileAuthScreen(
                                 }
                             }
 
-                            // Optional Region/State Dropdown
                             Box {
                                 OutlinedButton(onClick = { showStateMenu = true }, modifier = Modifier.fillMaxWidth()) {
                                     Text("${s.regionLabel}: ${if (regionState.isBlank()) s.noRegion else regionState}")
@@ -283,7 +353,6 @@ fun ProfileAuthScreen(
                                 }
                             }
 
-                            // Platforms multi-select
                             Text(s.platformsLabel, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 PLATFORMS.forEach { p ->
@@ -303,11 +372,46 @@ fun ProfileAuthScreen(
                                 }
                             }
 
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf(
+                                    "personal" to extra.accountTypePersonal,
+                                    "business" to extra.accountTypeBusiness,
+                                    "child" to extra.accountTypeChild
+                                ).forEach { (code, lbl) ->
+                                    FilterChip(
+                                        selected = accountType == code,
+                                        onClick = {
+                                            accountType = code
+                                            if (code == "child") isMinor = true
+                                        },
+                                        label = { Text(lbl, fontSize = 11.sp) }
+                                    )
+                                }
+                            }
+
+                            if (accountType == "business") {
+                                OutlinedTextField(
+                                    value = storeName,
+                                    onValueChange = { storeName = it },
+                                    label = { Text(extra.storeNameLabel, fontSize = 12.sp) },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            } else if (accountType == "child") {
+                                OutlinedTextField(
+                                    value = guardianEmail,
+                                    onValueChange = { guardianEmail = it },
+                                    label = { Text(extra.guardianEmailLabel, fontSize = 12.sp) },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.clickable { isMinor = !isMinor }
                             ) {
-                                Checkbox(checked = isMinor, onCheckedChange = { isMinor = it })
+                                Checkbox(checked = isMinor || accountType == "child", onCheckedChange = { isMinor = it })
                                 Text(s.minorLabel, fontSize = 12.sp)
                             }
 
@@ -330,6 +434,16 @@ fun ProfileAuthScreen(
                                         errorMsg = s.errPasswordShort
                                         return@Button
                                     }
+                                    val currentYr = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+                                    val parsedBirthYear = birthYear.trim().toIntOrNull()
+                                    if (birthYear.isBlank()) {
+                                        errorMsg = extra.errAgeRequired
+                                        return@Button
+                                    }
+                                    if (parsedBirthYear == null || parsedBirthYear < 1900 || parsedBirthYear > currentYr) {
+                                        errorMsg = extra.errInvalidAge
+                                        return@Button
+                                    }
                                     coroutine.launch {
                                         loading = true
                                         errorMsg = ""
@@ -344,14 +458,23 @@ fun ProfileAuthScreen(
                                                 regionState = regionState,
                                                 language = regLanguage,
                                                 platforms = selectedPlatforms,
-                                                isMinor = isMinor
+                                                isMinor = isMinor || accountType == "child" || (currentYr - parsedBirthYear < 18),
+                                                accountType = accountType,
+                                                storeName = storeName.trim(),
+                                                guardianEmail = guardianEmail.trim(),
+                                                birthYear = parsedBirthYear
                                             )
                                             onUserChange(created)
                                             onChangeLanguage(created.language)
                                             successMsg = s.registerVerified
                                         } catch (e: Exception) {
                                             val code = if (e is ApiException) e.errorCode else (e.message ?: "")
-                                            errorMsg = translateErrorCode(code, language)
+                                            if (code == "ERR_REGISTER_TOKEN_STORAGE") {
+                                                mode = "login"
+                                                successMsg = translateErrorCode(code, language)
+                                            } else {
+                                                errorMsg = translateErrorCode(code, language)
+                                            }
                                         } finally {
                                             loading = false
                                         }
@@ -365,34 +488,68 @@ fun ProfileAuthScreen(
                 }
             }
         } else {
-            // Active Player Profile
+            // Active Player Profile (with Golden VIP frame when server-verified VIP)
             item {
+                val vipFrame = vipStatus?.isVip ?: user.isVip
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surface,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(1.dp, FicgPink.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
+                        .border(
+                            if (vipFrame) 2.dp else 1.dp,
+                            if (vipFrame) FicgGold else FicgPink.copy(alpha = 0.3f),
+                            RoundedCornerShape(16.dp)
+                        )
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (vipFrame) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Brush.horizontalGradient(listOf(FicgGold.copy(alpha = 0.2f), FicgPink.copy(alpha = 0.15f))))
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                            ) {
+                                Text(
+                                    text = "★ ${s.vipActiveStatus}",
+                                    color = FicgGold,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(52.dp)
+                                        .size(54.dp)
                                         .clip(CircleShape)
-                                        .background(parseHexColor(user.avatarColor)),
+                                        .background(parseHexColor(user.avatarColor))
+                                        .then(if (vipFrame) Modifier.border(2.5.dp, FicgGold, CircleShape) else Modifier),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(user.displayName.take(2).uppercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                 }
-                                Column {
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(user.displayName, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                                    Text("@${user.username}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("@${user.username} · Lv.${user.level} (${user.xp} XP)", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    UserBadgesRow(
+                                        isVip = vipFrame,
+                                        platforms = user.platforms,
+                                        accountType = user.accountType,
+                                        level = user.level,
+                                        language = language
+                                    )
                                     Text("${countryName(activeCountry)}${if (user.regionState.isNotBlank()) " · ${user.regionState}" else ""}", fontSize = 12.sp, color = FicgPink)
                                 }
                             }
@@ -425,7 +582,39 @@ fun ProfileAuthScreen(
                             label = { Text(s.bioLabel, fontSize = 12.sp) },
                             modifier = Modifier.fillMaxWidth()
                         )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = editYoutube,
+                                onValueChange = { editYoutube = it },
+                                label = { Text("YouTube", fontSize = 11.sp) },
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedTextField(
+                                value = editDiscord,
+                                onValueChange = { editDiscord = it },
+                                label = { Text("Discord", fontSize = 11.sp) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
 
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(extra.privateAccountLabel, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                            Switch(checked = editIsPrivate, onCheckedChange = { editIsPrivate = it })
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(extra.repostBtn, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                            Switch(checked = editAllowReposts, onCheckedChange = { editAllowReposts = it })
+                        }
+
+                        Text(s.platformsLabel, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             PLATFORMS.forEach { p ->
                                 val selected = editPlatforms.contains(p)
@@ -440,19 +629,36 @@ fun ProfileAuthScreen(
                             }
                         }
 
-                        if (!user.isMinor) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(
-                                    selected = editAllowDm == "friends",
-                                    onClick = { editAllowDm = "friends" },
-                                    label = { Text("${s.dmLabel}: ${s.friendsOnly}", fontSize = 11.sp) }
-                                )
-                                FilterChip(
-                                    selected = editAllowDm == "everyone",
-                                    onClick = { editAllowDm = "everyone" },
-                                    label = { Text(s.everyone, fontSize = 11.sp) }
-                                )
-                            }
+                        Text(s.dmLabel, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(
+                                selected = editAllowDm == "friends",
+                                onClick = { editAllowDm = "friends" },
+                                label = { Text(s.friendsOnly, fontSize = 11.sp) },
+                                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = FicgPink, selectedLabelColor = Color.White)
+                            )
+                            FilterChip(
+                                selected = editAllowDm == "nobody",
+                                onClick = { editAllowDm = "nobody" },
+                                label = { Text(s.nobody, fontSize = 11.sp) },
+                                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = FicgRose, selectedLabelColor = Color.White)
+                            )
+                        }
+
+                        Text(s.friendRequestsPrivacyLabel, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(
+                                selected = editAllowFriendRequests == "everyone",
+                                onClick = { editAllowFriendRequests = "everyone" },
+                                label = { Text(s.everyone, fontSize = 11.sp) },
+                                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = FicgPurple, selectedLabelColor = Color.White)
+                            )
+                            FilterChip(
+                                selected = editAllowFriendRequests == "nobody",
+                                onClick = { editAllowFriendRequests = "nobody" },
+                                label = { Text(s.nobody, fontSize = 11.sp) },
+                                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = FicgRose, selectedLabelColor = Color.White)
+                            )
                         }
 
                         Button(
@@ -466,13 +672,17 @@ fun ProfileAuthScreen(
                                     successMsg = ""
                                     try {
                                         val updated = api.updateProfile(
-                                            editDisplayName.trim(),
-                                            editCountryCode,
-                                            editRegionState,
-                                            language,
-                                            editPlatforms,
-                                            editBio.trim(),
-                                            editAllowDm
+                                            displayName = editDisplayName.trim(),
+                                            countryCode = editCountryCode,
+                                            regionState = editRegionState,
+                                            language = language,
+                                            platforms = editPlatforms,
+                                            bio = editBio.trim(),
+                                            allowDmFrom = editAllowDm,
+                                            allowFriendRequestsFrom = editAllowFriendRequests,
+                                            isPrivate = editIsPrivate,
+                                            allowReposts = editAllowReposts,
+                                            socialLinks = mapOf("youtube" to editYoutube.trim(), "discord" to editDiscord.trim())
                                         )
                                         onUserChange(updated)
                                         successMsg = s.registerVerified
@@ -490,6 +700,292 @@ fun ProfileAuthScreen(
                     }
                 }
             }
+
+            // Server-Verified VIP Membership Card (payments intentionally inactive preview)
+            item {
+                val isVipVerified = vipStatus?.isVip ?: user.isVip
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, FicgGold.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(s.vipMembershipTitle, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = FicgGold)
+                            Surface(shape = RoundedCornerShape(6.dp), color = FicgPurple.copy(alpha = 0.2f)) {
+                                Text(s.vipServerVerifiedBadge, color = FicgPurple, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                            }
+                        }
+
+                        Text(
+                            text = if (isVipVerified) s.vipActiveStatus else s.vipInactiveStatus,
+                            color = if (isVipVerified) FicgGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        vipStatus?.expiresAt?.let { exp ->
+                            Text("Expires: ${exp.take(10)}", fontSize = 11.sp, color = FicgGold)
+                        }
+
+                        Text(s.vipPaymentsInactiveNote, fontSize = 11.sp, color = FicgMuted)
+                        Text(extra.vipBadgeNote, fontSize = 11.sp, color = Color(0xFF38BDF8))
+
+                        if (vipFeedback.isNotBlank()) {
+                            Surface(color = FicgGold.copy(alpha = 0.14f), shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                Text(vipFeedback, color = FicgGold, fontSize = 11.sp, modifier = Modifier.padding(8.dp))
+                            }
+                        }
+
+                        vipPlans.forEach { plan ->
+                            val planTitle = if (language == "ar") plan.nameAr else plan.nameEn
+                            val benefits = if (language == "ar") plan.benefitsAr else plan.benefitsEn
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text("$planTitle · $${plan.priceUsd}", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                        Text("${plan.durationDays}d", fontSize = 11.sp, color = FicgGold)
+                                    }
+                                    benefits.forEach { b ->
+                                        Text("• $b", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    OutlinedButton(
+                                        enabled = !vipLoading,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        onClick = {
+                                            coroutine.launch {
+                                                vipLoading = true
+                                                vipFeedback = ""
+                                                try {
+                                                    val res = api.createVipIntent(plan.code)
+                                                    vipFeedback = if (language == "ar") res.messageAr else res.messageEn
+                                                    vipStatus = api.fetchVipStatus()
+                                                } catch (e: Exception) {
+                                                    val code = if (e is ApiException) e.errorCode else (e.message ?: "")
+                                                    vipFeedback = translateErrorCode(code, language)
+                                                } finally {
+                                                    vipLoading = false
+                                                }
+                                            }
+                                        }
+                                    ) {
+                                        Text(s.vipRequestPlan, fontSize = 11.sp, color = FicgGold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Follow Requests Inbox (for Private Accounts)
+            if (followRequests.isNotEmpty()) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.fillMaxWidth().border(1.dp, FicgPurple.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("${extra.followRequestsTitle} (${followRequests.size})", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            followRequests.forEach { fr ->
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text("${fr.displayName} (@${fr.username})", fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        TextButton(onClick = {
+                                            coroutine.launch {
+                                                runCatching { api.respondFollowRequest(fr.id, true) }.onSuccess {
+                                                    followRequests = followRequests.filterNot { it.id == fr.id }
+                                                }
+                                            }
+                                        }) { Text(s.accept, color = FicgGreen, fontSize = 11.sp) }
+                                        TextButton(onClick = {
+                                            coroutine.launch {
+                                                runCatching { api.respondFollowRequest(fr.id, false) }.onSuccess {
+                                                    followRequests = followRequests.filterNot { it.id == fr.id }
+                                                }
+                                            }
+                                        }) { Text(s.decline, color = FicgRose, fontSize = 11.sp) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Creator Studio Drafts & Saved Videos
+            item {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.fillMaxWidth().border(1.dp, FicgPurple.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("${extra.creatorStudioTitle} (${draftsList.size} · ${savedVideos.size})", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        draftsList.forEach { d ->
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("📝 ${d.title.ifBlank { d.content.take(30) }}", fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                TextButton(onClick = {
+                                    coroutine.launch {
+                                        runCatching { api.deleteDraft(d.id) }.onSuccess {
+                                            draftsList = draftsList.filterNot { it.id == d.id }
+                                        }
+                                    }
+                                }) { Text(extra.deleteAction, color = FicgRose, fontSize = 11.sp) }
+                            }
+                        }
+                        savedVideos.take(5).forEach { sv ->
+                            Text("🔖 ${sv.title} (@${sv.authorUsername})", fontSize = 12.sp, color = FicgMuted)
+                        }
+                    }
+                }
+            }
+
+            // Security Center (Sessions + Password Change)
+            item {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.fillMaxWidth().border(1.dp, FicgPurple.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(extra.securityCenterTitle, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = FicgPurpleGlow)
+                        sessionsList.take(5).forEach { sess ->
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(sess.userAgent.take(40), fontSize = 11.sp)
+                                    Text(if (sess.isCurrent) "Active Current" else sess.ipHint, fontSize = 10.sp, color = FicgMuted)
+                                }
+                                if (!sess.isCurrent) {
+                                    TextButton(onClick = {
+                                        coroutine.launch {
+                                            runCatching { api.revokeSession(sess.id) }.onSuccess {
+                                                sessionsList = sessionsList.filterNot { it.id == sess.id }
+                                            }
+                                        }
+                                    }) { Text(extra.revokeSessionBtn, color = FicgRose, fontSize = 11.sp) }
+                                }
+                            }
+                        }
+
+                        HorizontalDivider()
+                        Text(extra.changePasswordTitle, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                        OutlinedTextField(
+                            value = currentPw,
+                            onValueChange = { currentPw = it },
+                            visualTransformation = PasswordVisualTransformation(),
+                            label = { Text(s.passwordLabel, fontSize = 11.sp) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = newPw,
+                            onValueChange = { newPw = it },
+                            visualTransformation = PasswordVisualTransformation(),
+                            label = { Text("New Password", fontSize = 11.sp) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        if (securityMsg.isNotBlank()) {
+                            Text(securityMsg, fontSize = 11.sp, color = FicgGreen)
+                        }
+                        Button(
+                            onClick = {
+                                coroutine.launch {
+                                    securityMsg = ""
+                                    try {
+                                        api.changePassword(currentPw, newPw)
+                                        currentPw = ""
+                                        newPw = ""
+                                        securityMsg = "✓"
+                                    } catch (e: Exception) {
+                                        val code = if (e is ApiException) e.errorCode else (e.message ?: "")
+                                        securityMsg = translateErrorCode(code, language)
+                                    }
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = FicgPurple)
+                        ) { Text(extra.changePasswordTitle, fontSize = 11.sp) }
+                    }
+                }
+            }
+
+            // Safety: Blocked Users Management
+            item {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, FicgRose.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("${s.blockedUsersTitle} (${blockedUsers.size})", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = FicgRose)
+                        if (blockedUsers.isEmpty()) {
+                            Text(s.noBlockedUsers, fontSize = 12.sp, color = FicgMuted)
+                        } else {
+                            blockedUsers.forEach { b ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("${b.displayName} (@${b.username})", fontSize = 12.sp)
+                                    TextButton(onClick = {
+                                        coroutine.launch {
+                                            runCatching { api.unblockUser(b.id) }.onSuccess {
+                                                blockedUsers = blockedUsers.filterNot { it.id == b.id }
+                                                onSyncNow()
+                                            }
+                                        }
+                                    }) {
+                                        Text(s.unblock, color = FicgPink, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Accessibility Card (works logged in or out)
+        item {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth().border(1.dp, FicgPurple.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(extra.accessibilityTitle, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("${extra.fontScaleLabel}: ${(fontScale * 100).toInt()}%", fontSize = 12.sp)
+                    Slider(
+                        value = fontScale,
+                        onValueChange = onFontScaleChange,
+                        valueRange = 0.85f..1.35f
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(extra.highContrastLabel, fontSize = 12.sp)
+                        Switch(checked = highContrast, onCheckedChange = onHighContrastChange)
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(extra.reducedMotionLabel, fontSize = 12.sp)
+                        Switch(checked = reducedMotion, onCheckedChange = onReducedMotionChange)
+                    }
+                }
+            }
         }
 
         // Server Connection & Offline Sync Box
@@ -503,12 +999,20 @@ fun ProfileAuthScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("FICG Server Sync", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = FicgPurple)
-                    OutlinedTextField(
-                        value = serverUrlInput,
-                        onValueChange = { serverUrlInput = it },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    if (BuildConfig.DEBUG) {
+                        OutlinedTextField(
+                            value = serverUrlInput,
+                            onValueChange = { serverUrlInput = it },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        Text(
+                            text = store.getServerBaseUrl(),
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     if (syncStatusMsg.isNotBlank()) {
                         Text(
                             text = syncStatusMsg,
@@ -519,20 +1023,27 @@ fun ProfileAuthScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = {
-                                store.setServerBaseUrl(serverUrlInput)
-                                serverUrlInput = store.getServerBaseUrl()
-                                coroutine.launch {
-                                    syncStatusMsg = ""
-                                    try {
-                                        val ok = api.checkHealth()
-                                        syncStatusOk = ok
-                                        syncStatusMsg = if (ok) "OK (200) · ${store.getServerBaseUrl()}" else s.errGeneric
-                                        onSyncNow()
-                                    } catch (e: Exception) {
-                                        syncStatusOk = false
-                                        val code = if (e is ApiException) e.errorCode else (e.message ?: "")
-                                        syncStatusMsg = translateErrorCode(code, language)
+                                try {
+                                    if (BuildConfig.DEBUG) {
+                                        store.setServerBaseUrl(serverUrlInput)
                                     }
+                                    serverUrlInput = store.getServerBaseUrl()
+                                    coroutine.launch {
+                                        syncStatusMsg = ""
+                                        try {
+                                            val ok = api.checkHealth()
+                                            syncStatusOk = ok
+                                            syncStatusMsg = if (ok) "OK (200) · ${store.getServerBaseUrl()}" else s.errGeneric
+                                            onSyncNow()
+                                        } catch (e: Exception) {
+                                            syncStatusOk = false
+                                            val code = if (e is ApiException) e.errorCode else (e.message ?: "")
+                                            syncStatusMsg = translateErrorCode(code, language)
+                                        }
+                                    }
+                                } catch (e: IllegalArgumentException) {
+                                    syncStatusOk = false
+                                    syncStatusMsg = translateErrorCode(e.message ?: "ERR_INSECURE_SERVER_URL", language)
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = FicgPurple)

@@ -19,6 +19,10 @@ export function setMemoryTokens(userToken?: string | null, adminToken?: string |
   if (adminToken !== undefined) memoryAdminToken = adminToken;
 }
 
+export function getMemoryUserToken(): string | null {
+  return memoryUserToken;
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {}

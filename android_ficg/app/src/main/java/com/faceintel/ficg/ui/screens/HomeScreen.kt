@@ -2,7 +2,6 @@ package com.faceintel.ficg.ui.screens
 
 import android.content.Intent
 import android.net.Uri
-import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -30,10 +29,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.faceintel.ficg.data.ApiException
 import com.faceintel.ficg.data.FicgApiClient
 import com.faceintel.ficg.i18n.getStrings
 import com.faceintel.ficg.i18n.translateErrorCode
 import com.faceintel.ficg.model.*
+import com.faceintel.ficg.i18n.getExtraStrings
+import com.faceintel.ficg.ui.components.StoriesBar
+import com.faceintel.ficg.ui.components.UserBadgesRow
 import com.faceintel.ficg.ui.theme.*
 import kotlinx.coroutines.launch
 
@@ -50,25 +53,37 @@ fun HomeScreen(
     posts: List<CommunityPost>,
     suggestions: List<FriendSuggestion>,
     communities: List<CountryCommunitySummary>,
+    isLoading: Boolean = false,
+    feedError: String = "",
     api: FicgApiClient,
     onRefreshFeed: () -> Unit,
     onSelectGame: (String) -> Unit,
     onNavigateToAuth: () -> Unit
 ) {
     val s = getStrings(language)
+    val extra = getExtraStrings(language)
     val context = LocalContext.current
     val coroutine = rememberCoroutineScope()
 
     var selectedGameFilter by remember { mutableStateOf("all") }
     var postText by remember { mutableStateOf("") }
     var postGameId by remember { mutableStateOf("gta6") }
+    var postIsSpoiler by remember { mutableStateOf(false) }
     var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
     var publishing by remember { mutableStateOf(false) }
     var feedbackMsg by remember { mutableStateOf("") }
+    var actionNotice by remember { mutableStateOf("") }
 
     var translatedMap by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var translatingPostKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var translatePostErrors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var translatedCommentsMap by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var translatingCommentKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var translateCommentErrors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    val revealedSpoilers = remember { mutableStateMapOf<String, Boolean>() }
     var activeCommentsPost by remember { mutableStateOf<CommunityPost?>(null) }
     var commentsList by remember { mutableStateOf<List<PostComment>>(emptyList()) }
+    var commentsLoading by remember { mutableStateOf(false) }
     var newCommentText by remember { mutableStateOf("") }
     var replyTargetId by remember { mutableStateOf<String?>(null) }
 
@@ -122,7 +137,72 @@ fun HomeScreen(
             }
         }
 
-        // Popular Games Horizontal Strip
+        // 24h Stories Bar
+        item {
+            StoriesBar(
+                language = language,
+                user = user,
+                games = games,
+                api = api,
+                onNavigateToAuth = onNavigateToAuth
+            )
+        }
+
+        if (isLoading && posts.isEmpty()) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = FicgPink, strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(s.loadingLabel, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+
+        if (feedError.isNotBlank()) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = FicgRose.copy(alpha = 0.14f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(feedError, color = FicgRose, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        TextButton(onClick = onRefreshFeed) {
+                            Text(s.retryLabel, color = FicgPink, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
+
+        if (actionNotice.isNotBlank()) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = FicgGreen.copy(alpha = 0.15f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(actionNotice, color = FicgGreen, fontSize = 12.sp)
+                        Text("✕", color = FicgMuted, modifier = Modifier.clickable { actionNotice = "" })
+                    }
+                }
+            }
+        }
+
+        // Popular Games Horizontal Strip (opens dedicated game section)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
@@ -131,16 +211,16 @@ fun HomeScreen(
                     fontSize = 16.sp
                 )
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(games) { game ->
+                    items(games, key = { it.id }) { game ->
                         Surface(
                             modifier = Modifier
-                                .width(136.dp)
+                                .width(148.dp)
                                 .clickable { onSelectGame(game.id) },
                             shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.surface,
                             tonalElevation = 2.dp
                         ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
+                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 if (game.coverImage.isNotBlank()) {
                                     AsyncImage(
                                         model = game.coverImage,
@@ -151,10 +231,10 @@ fun HomeScreen(
                                             .height(72.dp)
                                             .clip(RoundedCornerShape(10.dp))
                                     )
-                                    Spacer(Modifier.height(6.dp))
                                 }
                                 Text(game.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(game.genre, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                Text(game.category, fontSize = 10.sp, color = FicgPink, maxLines = 1)
+                                Text("${game.followersCount} ${s.followersLabel}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                             }
                         }
                     }
@@ -196,7 +276,7 @@ fun HomeScreen(
                             label = { Text(s.allGames, fontSize = 12.sp) }
                         )
                     }
-                    items(games) { g ->
+                    items(games, key = { it.id }) { g ->
                         FilterChip(
                             selected = selectedGameFilter == g.id,
                             onClick = { selectedGameFilter = g.id },
@@ -259,6 +339,11 @@ fun HomeScreen(
                             }) {
                                 Text(games.find { it.id == postGameId }?.name ?: "GTA 6", color = FicgPink, fontSize = 12.sp)
                             }
+                            FilterChip(
+                                selected = postIsSpoiler,
+                                onClick = { postIsSpoiler = !postIsSpoiler },
+                                label = { Text(extra.markSpoilerOption, fontSize = 10.sp) }
+                            )
                         }
 
                         Button(
@@ -279,16 +364,22 @@ fun HomeScreen(
                                             val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
                                             val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                                             if (bytes != null && bytes.isNotEmpty()) {
-                                                val b64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
-                                                uploadedUrl = api.uploadMedia(mime, b64)
+                                                uploadedUrl = api.uploadMediaBinary(mime, bytes) {}.url
                                             }
                                         }
-                                        api.createPost(postText.trim(), postGameId, uploadedUrl)
+                                        api.createPost(
+                                            content = postText.trim(),
+                                            gameId = postGameId,
+                                            mediaUrl = uploadedUrl,
+                                            isSpoiler = postIsSpoiler
+                                        )
                                         postText = ""
+                                        postIsSpoiler = false
                                         selectedImageUri = null
                                         onRefreshFeed()
                                     } catch (e: Exception) {
-                                        feedbackMsg = translateErrorCode(e.message ?: "", language)
+                                        val code = if (e is ApiException) e.errorCode else (e.message ?: "")
+                                        feedbackMsg = translateErrorCode(code, language)
                                     } finally {
                                         publishing = false
                                     }
@@ -304,26 +395,37 @@ fun HomeScreen(
 
         // Community Posts
         items(visiblePosts, key = { it.id }) { post ->
-            val translated = translatedMap[post.id]
+            val pKey = "${post.id}:$language"
+            val translated = translatedMap[pKey]
+            val isTranslating = translatingPostKeys.contains(pKey)
+            val translateError = translatePostErrors[pKey]
+            val borderColor = if (post.authorIsVip) FicgGold.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.08f)
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+                    .border(if (post.authorIsVip) 1.5.dp else 1.dp, borderColor, RoundedCornerShape(16.dp))
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.Top
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Box(
                                 modifier = Modifier
-                                    .size(38.dp)
+                                    .size(40.dp)
                                     .clip(CircleShape)
-                                    .background(parseHexColor(post.authorAvatarColor)),
+                                    .background(parseHexColor(post.authorAvatarColor))
+                                    .then(
+                                        if (post.authorIsVip) Modifier.border(2.dp, FicgGold, CircleShape) else Modifier
+                                    ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -333,13 +435,19 @@ fun HomeScreen(
                                     fontSize = 12.sp
                                 )
                             }
-                            Column {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(post.authorDisplayName, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                    if (post.authorIsVip) {
-                                        Text(" · VIP", color = FicgGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                    }
+                                    if (post.isPinned) Text("📌", fontSize = 11.sp)
                                 }
+                                UserBadgesRow(
+                                    isVip = post.authorIsVip,
+                                    platforms = post.authorPlatforms,
+                                    isSpecialFollower = post.isSpecialFollower,
+                                    accountType = post.authorAccountType,
+                                    level = post.authorLevel,
+                                    language = language
+                                )
                                 Text(
                                     "${post.gameName} · ${countryDisplay(post.countryCode, post.countryName)}${if (post.regionState.isNotBlank()) " (${post.regionState})" else ""}",
                                     fontSize = 11.sp,
@@ -349,48 +457,133 @@ fun HomeScreen(
                         }
 
                         Row {
-                            IconButton(onClick = {
-                                if (translated != null) {
-                                    translatedMap = translatedMap - post.id
-                                } else {
-                                    coroutine.launch {
-                                        val res = runCatching { api.translateText(post.content, language) }.getOrNull()
-                                        if (res != null) {
-                                            translatedMap = translatedMap + (post.id to res)
+                            IconButton(
+                                enabled = !isTranslating,
+                                onClick = {
+                                    if (translated != null) {
+                                        translatedMap = translatedMap - pKey
+                                        translatePostErrors = translatePostErrors - pKey
+                                    } else {
+                                        coroutine.launch {
+                                            translatingPostKeys = translatingPostKeys + pKey
+                                            translatePostErrors = translatePostErrors - pKey
+                                            try {
+                                                val res = api.translateText(post.content, language)
+                                                translatedMap = translatedMap + (pKey to res)
+                                            } catch (e: Exception) {
+                                                val code = if (e is ApiException) e.errorCode else (e.message ?: "")
+                                                translatePostErrors = translatePostErrors + (pKey to translateErrorCode(code, language))
+                                            } finally {
+                                                translatingPostKeys = translatingPostKeys - pKey
+                                            }
                                         }
                                     }
                                 }
-                            }) {
-                                Icon(Icons.Default.Info, contentDescription = s.translate, tint = FicgPink, modifier = Modifier.size(18.dp))
+                            ) {
+                                Icon(
+                                    Icons.Default.Info,
+                                    contentDescription = if (translated != null) s.showOriginal else s.translate,
+                                    tint = if (translated != null) FicgPurpleGlow else FicgPink,
+                                    modifier = Modifier.size(18.dp)
+                                )
                             }
-                            if (user != null && user.id != post.authorId) {
+                            if (user != null && user.id == post.authorId) {
+                                IconButton(onClick = {
+                                    coroutine.launch {
+                                        runCatching { api.togglePinPost(post.id) }.onSuccess { onRefreshFeed() }
+                                    }
+                                }) {
+                                    Icon(Icons.Default.PushPin, contentDescription = extra.pinAction, tint = FicgGold, modifier = Modifier.size(18.dp))
+                                }
+                                IconButton(onClick = {
+                                    coroutine.launch {
+                                        runCatching { api.deletePost(post.id) }.onSuccess { onRefreshFeed() }
+                                    }
+                                }) {
+                                    Icon(Icons.Default.Delete, contentDescription = extra.deleteAction, tint = FicgRose, modifier = Modifier.size(18.dp))
+                                }
+                            } else if (user != null) {
                                 IconButton(onClick = {
                                     coroutine.launch {
                                         runCatching { api.reportContent("post", post.id, "Reported from Android") }
+                                            .onSuccess { actionNotice = s.reportedToast }
                                     }
                                 }) {
-                                    Icon(Icons.Default.Warning, contentDescription = s.report, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Default.Warning, contentDescription = s.report, tint = FicgGold, modifier = Modifier.size(18.dp))
+                                }
+                                IconButton(onClick = {
+                                    coroutine.launch {
+                                        runCatching { api.blockUser(post.authorId) }
+                                            .onSuccess { onRefreshFeed() }
+                                    }
+                                }) {
+                                    Icon(Icons.Default.Clear, contentDescription = s.block, tint = FicgRose, modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
                     }
 
-                    Text(
-                        text = translated ?: post.content,
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp
-                    )
-
-                    if (post.mediaUrl.isNotBlank()) {
-                        AsyncImage(
-                            model = post.mediaUrl,
-                            contentDescription = post.gameName,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(190.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                    val spoilerHidden = post.isSpoiler && revealedSpoilers[post.id] != true
+                    if (spoilerHidden) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = FicgGold.copy(alpha = 0.14f),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(extra.spoilerWarningLabel, color = FicgGold, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { revealedSpoilers[post.id] = true }) {
+                                    Text(extra.revealSpoilerBtn, color = FicgPink, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = translated ?: post.content,
+                            fontSize = 14.sp,
+                            lineHeight = 20.sp
                         )
+                        if (isTranslating) {
+                            Text(
+                                text = extra.translatingLabel,
+                                fontSize = 11.sp,
+                                color = FicgPink
+                            )
+                        } else if (translated != null) {
+                            Text(
+                                text = s.showOriginal,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = FicgPink,
+                                modifier = Modifier.clickable {
+                                    translatedMap = translatedMap - pKey
+                                    translatePostErrors = translatePostErrors - pKey
+                                }
+                            )
+                        }
+                        if (!translateError.isNullOrBlank()) {
+                            Text(
+                                text = translateError,
+                                fontSize = 11.sp,
+                                color = FicgRose
+                            )
+                        }
+
+                        if (post.mediaUrl.isNotBlank()) {
+                            AsyncImage(
+                                model = post.mediaUrl,
+                                contentDescription = post.gameName,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(190.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                            )
+                        }
                     }
 
                     HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
@@ -406,20 +599,48 @@ fun HomeScreen(
                                 onRefreshFeed()
                             }
                         }) {
-                            Icon(Icons.Default.FavoriteBorder, contentDescription = null, tint = FicgPink, modifier = Modifier.size(16.dp))
+                            Icon(
+                                if (post.likedByMe) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                contentDescription = null,
+                                tint = FicgPink,
+                                modifier = Modifier.size(16.dp)
+                            )
                             Spacer(Modifier.width(4.dp))
-                            Text("${post.likesCount} ${s.like}", fontSize = 12.sp)
+                            Text("${post.likesCount}", fontSize = 12.sp)
+                        }
+
+                        if (post.commentsEnabled) {
+                            TextButton(onClick = {
+                                activeCommentsPost = post
+                                commentsLoading = true
+                                coroutine.launch {
+                                    commentsList = runCatching { api.fetchComments(post.id) }.getOrDefault(emptyList())
+                                    commentsLoading = false
+                                }
+                            }) {
+                                Icon(Icons.Default.Email, contentDescription = null, tint = FicgPurple, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("${post.commentsCount}", fontSize = 12.sp)
+                            }
                         }
 
                         TextButton(onClick = {
-                            activeCommentsPost = post
+                            if (user == null) { onNavigateToAuth(); return@TextButton }
                             coroutine.launch {
-                                commentsList = runCatching { api.fetchComments(post.id) }.getOrDefault(emptyList())
+                                runCatching { api.repostContent("post", post.id) }
+                                    .onSuccess {
+                                        actionNotice = extra.repostBtn
+                                        onRefreshFeed()
+                                    }
+                                    .onFailure { e ->
+                                        val code = if (e is ApiException) e.errorCode else (e.message ?: "")
+                                        actionNotice = translateErrorCode(code, language)
+                                    }
                             }
                         }) {
-                            Icon(Icons.Default.Email, contentDescription = null, tint = FicgPurple, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Repeat, contentDescription = extra.repostBtn, tint = FicgPurpleGlow, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("${post.commentsCount} ${s.comment}", fontSize = 12.sp)
+                            Text("${post.repostsCount}", fontSize = 12.sp)
                         }
 
                         TextButton(onClick = {
@@ -430,8 +651,6 @@ fun HomeScreen(
                             context.startActivity(Intent.createChooser(sendIntent, s.share))
                         }) {
                             Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(s.share, fontSize = 12.sp)
                         }
                     }
                 }
@@ -444,20 +663,34 @@ fun HomeScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(s.addFriend, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(suggestions) { player ->
+                        items(suggestions, key = { it.id }) { player ->
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
                                 color = MaterialTheme.colorScheme.surface,
-                                modifier = Modifier.width(170.dp)
+                                modifier = Modifier
+                                    .width(185.dp)
+                                    .border(
+                                        1.dp,
+                                        if (player.isVip) FicgGold.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.08f),
+                                        RoundedCornerShape(14.dp)
+                                    )
                             ) {
                                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(player.displayName, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+                                    Text(player.displayName, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    UserBadgesRow(isVip = player.isVip, platforms = player.platforms, maxPlatforms = 2)
                                     Text(countryDisplay(player.countryCode, player.countryName), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text(player.platforms.joinToString(" · "), fontSize = 10.sp, color = FicgPurple, maxLines = 1)
                                     Button(
                                         onClick = {
                                             if (user == null) { onNavigateToAuth(); return@Button }
-                                            coroutine.launch { runCatching { api.sendFriendRequest(player.id) } }
+                                            coroutine.launch {
+                                                try {
+                                                    api.sendFriendRequest(player.id)
+                                                    actionNotice = s.requestSentLabel
+                                                } catch (e: Exception) {
+                                                    val code = if (e is ApiException) e.errorCode else (e.message ?: "")
+                                                    feedbackMsg = translateErrorCode(code, language)
+                                                }
+                                            }
                                         },
                                         colors = ButtonDefaults.buttonColors(containerColor = FicgPurple),
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
@@ -478,7 +711,7 @@ fun HomeScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(s.scopeCountry, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(communities) { c ->
+                        items(communities, key = { it.countryCode }) { c ->
                             AssistChip(
                                 onClick = {
                                     onChangeCountryCode(c.countryCode)
@@ -502,23 +735,71 @@ fun HomeScreen(
             },
             title = { Text("${s.comment} (${commentsList.size})", fontSize = 16.sp, fontWeight = FontWeight.Bold) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.heightIn(max = 320.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.heightIn(max = 340.dp)) {
+                    if (commentsLoading) {
+                        CircularProgressIndicator(modifier = Modifier.size(22.dp).align(Alignment.CenterHorizontally), color = FicgPink)
+                    }
                     LazyColumn(modifier = Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(commentsList) { c ->
+                        items(commentsList, key = { it.id }) { c ->
+                            val cKey = "${c.id}:$language"
+                            val cTranslated = translatedCommentsMap[cKey]
+                            val cTranslating = translatingCommentKeys.contains(cKey)
+                            val cError = translateCommentErrors[cKey]
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant,
                                 modifier = Modifier.fillMaxWidth().padding(start = if (c.parentId != null) 16.dp else 0.dp)
                             ) {
-                                Column(modifier = Modifier.padding(8.dp)) {
+                                Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(c.authorDisplayName, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = FicgPink)
-                                    Text(c.content, fontSize = 13.sp)
-                                    Text(
-                                        text = "↩",
-                                        color = FicgPurple,
-                                        fontSize = 12.sp,
-                                        modifier = Modifier.clickable { replyTargetId = c.id }
+                                    UserBadgesRow(
+                                        isVip = c.authorIsVip,
+                                        platforms = c.authorPlatforms,
+                                        maxPlatforms = 2,
+                                        isSpecialFollower = c.isSpecialFollower,
+                                        language = language
                                     )
+                                    Text(cTranslated ?: c.content, fontSize = 13.sp)
+                                    if (!cError.isNullOrBlank()) {
+                                        Text(cError, fontSize = 11.sp, color = FicgRose)
+                                    }
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "↩",
+                                            color = FicgPurple,
+                                            fontSize = 12.sp,
+                                            modifier = Modifier.clickable { replyTargetId = c.id }
+                                        )
+                                        Text(
+                                            text = if (cTranslating) extra.translatingLabel else if (cTranslated != null) s.showOriginal else s.translate,
+                                            color = FicgPink,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            modifier = Modifier.clickable(enabled = !cTranslating) {
+                                                if (cTranslated != null) {
+                                                    translatedCommentsMap = translatedCommentsMap - cKey
+                                                    translateCommentErrors = translateCommentErrors - cKey
+                                                } else {
+                                                    coroutine.launch {
+                                                        translatingCommentKeys = translatingCommentKeys + cKey
+                                                        translateCommentErrors = translateCommentErrors - cKey
+                                                        try {
+                                                            val res = api.translateText(c.content, language)
+                                                            translatedCommentsMap = translatedCommentsMap + (cKey to res)
+                                                        } catch (e: Exception) {
+                                                            val code = if (e is ApiException) e.errorCode else (e.message ?: "")
+                                                            translateCommentErrors = translateCommentErrors + (cKey to translateErrorCode(code, language))
+                                                        } finally {
+                                                            translatingCommentKeys = translatingCommentKeys - cKey
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }

@@ -4,16 +4,23 @@
  */
 
 import {useCallback, useEffect, useState} from 'react';
-import {Download} from 'lucide-react';
+import {Film, Home, PenSquare, Plus, User, Users, X} from 'lucide-react';
 import {AdminSyncView} from './components/AdminSyncView';
 import {AuthProfileView} from './components/AuthProfileView';
+import {AvatarBadge} from './components/AvatarBadge';
+import {CommunityHubView} from './components/CommunityHubView';
+import {ExploreKnowledgeView} from './components/ExploreKnowledgeView';
 import {FicgHeader} from './components/FicgHeader';
+import {FriendsChatView} from './components/FriendsChatView';
+import {GameSectionsView} from './components/GameSectionsView';
 import {Gta6HubView} from './components/Gta6HubView';
 import {HomeFeedView} from './components/HomeFeedView';
-import {OfflineHubView} from './components/OfflineHubView';
+import {MarketplaceView} from './components/MarketplaceView';
+import {ReelsView} from './components/ReelsView';
 import {DEFAULT_COUNTRIES} from './data/countries';
-import {getLanguageDir} from './i18n/translations';
+import {getLanguageDir, getTranslations} from './i18n/translations';
 import {apiRequest} from './services/api';
+import {ficgChatSocket} from './services/chatSocket';
 import {
   readOfflineSnapshot,
   toggleSavedOfflineItem,
@@ -30,7 +37,9 @@ import {
   GameInfo,
   LanguageCode,
   NewsArticle,
+  NotificationsResponse,
   SyncManifest,
+  UserNotificationItem,
   UserProfile,
 } from './types/ficg';
 
@@ -56,16 +65,28 @@ export default function App() {
   const [savedOfflineKeys, setSavedOfflineKeys] = useState<string[]>([]);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [hubGameFilter, setHubGameFilter] = useState<string>('all');
+  const [reelsGameFilter, setReelsGameFilter] = useState<string>('all');
 
   // Live Community Feed state
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [friendSuggestions, setFriendSuggestions] = useState<FriendSuggestion[]>([]);
   const [communities, setCommunities] = useState<CountryCommunitySummary[]>([]);
+  const [isLoadingFeed, setIsLoadingFeed] = useState<boolean>(false);
+  const [feedError, setFeedError] = useState<string>('');
   const [apkInfo, setApkInfo] = useState<{
     apkAvailable: boolean;
     sizeBytes: number;
     downloadUrl: string | null;
   }>({apkAvailable: false, sizeBytes: 0, downloadUrl: null});
+
+  // Notifications, Chat Unread & Quick Create Modal
+  const [chatUnreadCount, setChatUnreadCount] = useState(0);
+  const [notifications, setNotifications] = useState<UserNotificationItem[]>([]);
+  const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
+  const [createSheetOpen, setCreateSheetOpen] = useState(false);
+  const [reelsUploadNonce, setReelsUploadNonce] = useState(0);
+
+  const t = getTranslations(language);
 
   // Apply RTL/LTR and language attribute to <html>
   useEffect(() => {
@@ -94,47 +115,46 @@ export default function App() {
   }, []);
 
   // Sync bundle with backend when online and new version is available (or cache empty)
-  const syncOfflineBundle = useCallback(
-    async (force = false) => {
-      if (!navigator.onLine) return;
-      setIsSyncing(true);
-      try {
-        const localSnap = await readOfflineSnapshot();
-        const serverManifest = await apiRequest<
-          SyncManifest & {newsCount: number; codesCount: number}
-        >('/api/sync/manifest');
+  const syncOfflineBundle = useCallback(async (force = false) => {
+    if (!navigator.onLine) return;
+    setIsSyncing(true);
+    try {
+      const localSnap = await readOfflineSnapshot();
+      const serverManifest = await apiRequest<
+        SyncManifest & {newsCount: number; codesCount: number}
+      >('/api/sync/manifest');
 
-        const needsSync =
-          force ||
-          !localSnap.manifest ||
-          localSnap.news.length === 0 ||
-          serverManifest.releaseVersion > localSnap.manifest.releaseVersion;
+      const needsSync =
+        force ||
+        !localSnap.manifest ||
+        localSnap.news.length === 0 ||
+        serverManifest.releaseVersion > localSnap.manifest.releaseVersion;
 
-        if (needsSync) {
-          const bundle = await apiRequest<{
-            manifest: SyncManifest;
-            games: GameInfo[];
-            news: NewsArticle[];
-            codes: GameCode[];
-          }>('/api/sync/bundle');
-          const syncedManifest = await writeOfflineBundle(bundle);
-          setManifest(syncedManifest);
-          setGames(bundle.games);
-          setNews(bundle.news);
-          setCodes(bundle.codes);
-        }
-      } catch {
-        // Offline or network drop: preserve existing local IndexedDB cache
-      } finally {
-        setIsSyncing(false);
+      if (needsSync) {
+        const bundle = await apiRequest<{
+          manifest: SyncManifest;
+          games: GameInfo[];
+          news: NewsArticle[];
+          codes: GameCode[];
+        }>('/api/sync/bundle');
+        const syncedManifest = await writeOfflineBundle(bundle);
+        setManifest(syncedManifest);
+        setGames(bundle.games);
+        setNews(bundle.news);
+        setCodes(bundle.codes);
       }
-    },
-    []
-  );
+    } catch {
+      // Offline or network drop: preserve existing local IndexedDB cache
+    } finally {
+      setIsSyncing(false);
+    }
+  }, []);
 
   const loadFeedAndDiscovery = useCallback(
     async (countryCode: string, currentScope: CountryScope) => {
       if (!navigator.onLine) return;
+      setIsLoadingFeed(true);
+      setFeedError('');
       try {
         const [homeRes, postsRes] = await Promise.all([
           apiRequest<{
@@ -152,8 +172,14 @@ export default function App() {
         setFriendSuggestions(homeRes.friendSuggestions);
         setCommunities(homeRes.communities);
         setPosts(postsRes.posts);
-      } catch {
-        // Keep last loaded community state if offline
+      } catch (err) {
+        setFeedError(
+          err instanceof Error
+            ? err.message
+            : 'Unable to sync community feed right now.'
+        );
+      } finally {
+        setIsLoadingFeed(false);
       }
     },
     []
@@ -233,17 +259,81 @@ export default function App() {
     setSavedOfflineKeys(updatedKeys);
   };
 
+  const refreshNotificationsAndBadges = useCallback(async () => {
+    if (!user || !navigator.onLine) {
+      setChatUnreadCount(0);
+      setNotifications([]);
+      setUnreadNotificationsCount(0);
+      return;
+    }
+    try {
+      const res = await apiRequest<NotificationsResponse>('/api/notifications');
+      setNotifications(res.notifications || []);
+      setUnreadNotificationsCount(res.unreadNotifications || 0);
+      setChatUnreadCount(res.unreadMessages + res.pendingFriendRequests);
+    } catch {
+      // Ignore offline transient
+    }
+  }, [user]);
+
+  const handleMarkNotificationsRead = useCallback(async () => {
+    if (!user) return;
+    try {
+      await apiRequest('/api/notifications/read', {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+      setUnreadNotificationsCount(0);
+      setNotifications((prev) => prev.map((n) => ({...n, isRead: true})));
+    } catch {
+      // Ignore transient
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) {
+      ficgChatSocket.disconnect();
+      setChatUnreadCount(0);
+      setNotifications([]);
+      setUnreadNotificationsCount(0);
+      return;
+    }
+    ficgChatSocket.connect(user.id);
+    refreshNotificationsAndBadges();
+
+    const unsub = ficgChatSocket.subscribe((ev) => {
+      if (
+        ev.type === 'chat:message' ||
+        ev.type === 'chat:status' ||
+        ev.type === 'friend:request' ||
+        ev.type === 'friend:accepted' ||
+        ev.type === 'friend:removed' ||
+        ev.type === 'notification:new'
+      ) {
+        refreshNotificationsAndBadges();
+      }
+    });
+    return () => {
+      unsub();
+    };
+  }, [user, refreshNotificationsAndBadges]);
+
   const handleUserChange = (nextUser: UserProfile | null) => {
     setUser(nextUser);
     if (nextUser) {
       setActiveCountryCode(nextUser.countryCode);
       setLanguage(nextUser.language);
+    } else {
+      ficgChatSocket.disconnect();
+      setChatUnreadCount(0);
+      setNotifications([]);
+      setUnreadNotificationsCount(0);
     }
     loadFeedAndDiscovery(nextUser?.countryCode || activeCountryCode, scope);
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-[#0D0D10] dark:text-[#F4F2ED] transition-colors">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-black dark:text-[#F8FAFC] transition-colors pb-20 md:pb-0">
       <FicgHeader
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -251,27 +341,17 @@ export default function App() {
         theme={theme}
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
         user={user}
+        games={games}
+        onSelectGameHub={(gameId) => {
+          setHubGameFilter(gameId);
+          setActiveTab('games');
+        }}
+        chatUnreadCount={chatUnreadCount}
+        notifications={notifications}
+        unreadNotificationsCount={unreadNotificationsCount}
+        onMarkNotificationsRead={handleMarkNotificationsRead}
+        apkInfo={apkInfo}
       />
-
-      {apkInfo.apkAvailable && apkInfo.downloadUrl && (
-        <div className="border-b border-[#EC4899]/25 bg-gradient-to-r from-[#EC4899]/10 via-[#8B5CF6]/10 to-transparent">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
-            <div className="text-xs sm:text-sm font-medium text-slate-800 dark:text-[#F4F2ED]">
-              {language === 'ar'
-                ? `تطبيق Android جاهز للتثبيت (FICG-app.apk · ${(apkInfo.sizeBytes / (1024 * 1024)).toFixed(1)} MB)`
-                : `Android App ready to install (FICG-app.apk · ${(apkInfo.sizeBytes / (1024 * 1024)).toFixed(1)} MB)`}
-            </div>
-            <a
-              href={apkInfo.downloadUrl}
-              download="FICG-app.apk"
-              className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#EC4899] to-[#8B5CF6] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:opacity-95 transition-opacity"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>{language === 'ar' ? 'تحميل APK الآن' : 'Download APK'}</span>
-            </a>
-          </div>
-        </div>
-      )}
 
       <main className="flex-1">
         {activeTab === 'home' && (
@@ -291,6 +371,9 @@ export default function App() {
             isOnline={isOnline}
             manifest={manifest}
             isSyncing={isSyncing}
+            isLoadingFeed={isLoadingFeed}
+            feedError={feedError}
+            onRetryFeed={() => loadFeedAndDiscovery(activeCountryCode, scope)}
             onSyncNow={() => syncOfflineBundle(true)}
             onPostCreated={() => loadFeedAndDiscovery(activeCountryCode, scope)}
             onSelectGameForHub={(gameId) => {
@@ -306,8 +389,9 @@ export default function App() {
         )}
 
         {activeTab === 'games' && (
-          <OfflineHubView
+          <GameSectionsView
             language={language}
+            user={user}
             games={games}
             news={news}
             codes={codes}
@@ -318,6 +402,70 @@ export default function App() {
             isSyncing={isSyncing}
             onSyncNow={() => syncOfflineBundle(true)}
             initialGameFilter={hubGameFilter}
+            onNavigateTab={setActiveTab}
+            onOpenVideoFeedForGame={(gameId) => {
+              setReelsGameFilter(gameId);
+              setActiveTab('reels');
+            }}
+          />
+        )}
+
+        {activeTab === 'reels' && (
+          <ReelsView
+            language={language}
+            user={user}
+            games={games}
+            initialGameFilter={reelsGameFilter}
+            openUploadNonce={reelsUploadNonce}
+            onNavigateTab={setActiveTab}
+            onOpenGameHub={(gameId) => {
+              setHubGameFilter(gameId);
+              setActiveTab('games');
+            }}
+          />
+        )}
+
+        {activeTab === 'chat' && (
+          <FriendsChatView
+            language={language}
+            user={user}
+            games={games}
+            onNavigateTab={setActiveTab}
+            onUnreadChange={setChatUnreadCount}
+          />
+        )}
+
+        {activeTab === 'explore' && (
+          <ExploreKnowledgeView
+            language={language}
+            user={user}
+            games={games}
+            onNavigateTab={setActiveTab}
+            onOpenGameHub={(gameId) => {
+              setHubGameFilter(gameId);
+              setActiveTab('games');
+            }}
+            onOpenReelsForGame={(gameId) => {
+              setReelsGameFilter(gameId);
+              setActiveTab('reels');
+            }}
+          />
+        )}
+
+        {activeTab === 'community' && (
+          <CommunityHubView
+            language={language}
+            user={user}
+            games={games}
+            onNavigateTab={setActiveTab}
+          />
+        )}
+
+        {activeTab === 'marketplace' && (
+          <MarketplaceView
+            language={language}
+            user={user}
+            onNavigateTab={setActiveTab}
           />
         )}
 
@@ -346,13 +494,162 @@ export default function App() {
         )}
       </main>
 
-      <footer className="mt-16 border-t border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D0D10]">
+      {/* Mobile Mockup 5-Slot Bottom Navigation Bar (Home | Short Videos | + FAB | Friends | Profile) */}
+      <nav
+        aria-label="Mobile Navigation"
+        className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 dark:border-[#9333EA]/30 bg-white/95 dark:bg-black/95 backdrop-blur-xl px-2 py-1.5"
+      >
+        <div className="mx-auto grid max-w-md grid-cols-5 items-center">
+          <button
+            type="button"
+            onClick={() => setActiveTab('home')}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold cursor-pointer ${
+              activeTab === 'home'
+                ? 'text-[#7C3AED] dark:text-white'
+                : 'text-slate-500 dark:text-[#9CA3AF]'
+            }`}
+          >
+            <Home className={`h-5 w-5 ${activeTab === 'home' ? 'text-[#A855F7]' : ''}`} />
+            <span className="truncate max-w-[64px]">{t.navHomeFull}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('reels')}
+            className={`relative flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold cursor-pointer ${
+              activeTab === 'reels'
+                ? 'text-[#7C3AED] dark:text-white'
+                : 'text-slate-500 dark:text-[#9CA3AF]'
+            }`}
+          >
+            <Film className={`h-5 w-5 ${activeTab === 'reels' ? 'text-[#A855F7]' : ''}`} />
+            <span className="truncate max-w-[68px]">{t.navReelsFull}</span>
+            {activeTab === 'reels' && (
+              <span className="mt-0.5 h-0.5 w-7 rounded-full bg-gradient-to-r from-[#7C3AED] to-[#EC4899]" />
+            )}
+          </button>
+
+          {/* Elevated Center Glowing + Button */}
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => setCreateSheetOpen(true)}
+              aria-label={t.createActionTitle}
+              className="-mt-4 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-tr from-[#7C3AED] via-[#A855F7] to-[#EC4899] text-white shadow-[0_0_22px_rgba(168,85,247,0.75)] ring-4 ring-white dark:ring-[#08060F] active:scale-95 transition-transform cursor-pointer"
+            >
+              <Plus className="h-6 w-6" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('chat')}
+            className={`relative flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold cursor-pointer ${
+              activeTab === 'chat'
+                ? 'text-[#7C3AED] dark:text-white'
+                : 'text-slate-500 dark:text-[#9CA3AF]'
+            }`}
+          >
+            <div className="relative">
+              <Users className={`h-5 w-5 ${activeTab === 'chat' ? 'text-[#A855F7]' : ''}`} />
+              {chatUnreadCount > 0 && (
+                <span className="absolute -top-1 -end-2 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-gradient-to-r from-[#EF4444] to-[#EC4899] px-1 text-[9px] font-bold text-white tabular-nums">
+                  {chatUnreadCount > 99 ? '99+' : chatUnreadCount}
+                </span>
+              )}
+            </div>
+            <span className="truncate max-w-[64px]">{t.navFriendsShort}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('profile')}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold cursor-pointer ${
+              activeTab === 'profile'
+                ? 'text-[#EC4899] dark:text-white'
+                : 'text-slate-500 dark:text-[#9CA3AF]'
+            }`}
+          >
+            {user ? (
+              <AvatarBadge
+                displayName={user.displayName}
+                avatarUrl={user.avatarUrl}
+                avatarColor={user.avatarColor}
+                size="xs"
+                ringState={activeTab === 'profile' ? 'neon' : 'none'}
+              />
+            ) : (
+              <User className={`h-5 w-5 ${activeTab === 'profile' ? 'text-[#EC4899]' : ''}`} />
+            )}
+            <span className="truncate max-w-[64px]">{t.navProfileFull}</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* Center '+' Quick Create Action Sheet */}
+      {createSheetOpen && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="w-full max-w-sm rounded-3xl border border-[#9333EA]/40 bg-white dark:bg-[#130F21] p-5 space-y-3 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-2.5">
+              <h3 className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                {t.createActionTitle}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCreateSheetOpen(false)}
+                className="rounded-full p-1 text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setCreateSheetOpen(false);
+                if (!user) {
+                  setActiveTab('profile');
+                } else {
+                  setActiveTab('reels');
+                  setReelsUploadNonce((n) => n + 1);
+                }
+              }}
+              className="flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-[#7C3AED] via-[#9333EA] to-[#EC4899] px-4 py-3 text-start text-white shadow-lg cursor-pointer"
+            >
+              <Film className="h-5 w-5 shrink-0" />
+              <div>
+                <div className="text-xs font-bold">{t.uploadVideoBtn}</div>
+                <div className="text-[11px] text-white/80">{t.videoUploadTitle}</div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setCreateSheetOpen(false);
+                setActiveTab(user ? 'home' : 'profile');
+              }}
+              className="flex w-full items-center gap-3 rounded-2xl border border-[#9333EA]/35 bg-slate-50 dark:bg-[#0B0815] px-4 py-3 text-start text-slate-900 dark:text-white cursor-pointer"
+            >
+              <PenSquare className="h-5 w-5 shrink-0 text-[#A855F7]" />
+              <div>
+                <div className="text-xs font-bold">{t.createPostOption}</div>
+                <div className="text-[11px] text-slate-500 dark:text-[#9CA3AF]">
+                  {t.createPostPlaceholder}
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+      )}
+
+      <footer className="hidden md:block mt-16 border-t border-slate-200 dark:border-[#9333EA]/25 bg-white dark:bg-black">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8 text-xs text-slate-500 dark:text-[#9CA3AF]">
-          <div>
+          <div className="font-semibold text-slate-700 dark:text-[#DDD6FE]">
             Face Intel Community Gaming (FICG) · PC · PlayStation · Xbox · Mobile
           </div>
-          <div>
-            نسخة احتياطية للأرشيف الأصلي محفوظة في <code className="font-mono">backup_gta6_v1/</code>
+          <div className="text-[#EC4899] font-medium">
+            {t.heroTagline}
           </div>
         </div>
       </footer>

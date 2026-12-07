@@ -6,20 +6,22 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-val FicgBlack = Color(0xFF0D0D10)
-val FicgSurface = Color(0xFF18181D)
-val FicgSurfaceAlt = Color(0xFF22222A)
+val FicgBlack = Color(0xFF08060F)
+val FicgSurface = Color(0xFF130F21)
+val FicgSurfaceAlt = Color(0xFF1C1632)
+val FicgViolet = Color(0xFF7C3AED)
+val FicgPurple = Color(0xFF9333EA)
+val FicgPurpleGlow = Color(0xFFA855F7)
 val FicgPink = Color(0xFFEC4899)
-val FicgPurple = Color(0xFF8B5CF6)
 val FicgRose = Color(0xFFF43F5E)
 val FicgGold = Color(0xFFF59E0B)
 val FicgGreen = Color(0xFF10B981)
 val FicgTextLight = Color(0xFFF4F2ED)
-val FicgMuted = Color(0xFF9CA3AF)
+val FicgMuted = Color(0xFFA1A1AA)
 
 private val DarkColors = darkColorScheme(
-    primary = FicgPink,
-    secondary = FicgPurple,
+    primary = FicgPurple,
+    secondary = FicgPink,
     tertiary = FicgGold,
     background = FicgBlack,
     surface = FicgSurface,
@@ -33,8 +35,8 @@ private val DarkColors = darkColorScheme(
 )
 
 private val LightColors = lightColorScheme(
-    primary = FicgPink,
-    secondary = FicgPurple,
+    primary = FicgViolet,
+    secondary = FicgPink,
     tertiary = FicgGold,
     background = Color(0xFFF8FAFC),
     surface = Color.White,
@@ -47,18 +49,43 @@ private val LightColors = lightColorScheme(
     error = FicgRose
 )
 
+private val HighContrastDarkColors = DarkColors.copy(
+    background = Color.Black,
+    surface = Color(0xFF0A0812),
+    surfaceVariant = Color(0xFF1A142D),
+    onBackground = Color.White,
+    onSurface = Color.White,
+    onSurfaceVariant = Color(0xFFE4E4E7)
+)
+
+private val HighContrastLightColors = LightColors.copy(
+    background = Color.White,
+    surface = Color.White,
+    surfaceVariant = Color(0xFFE2E8F0),
+    onBackground = Color.Black,
+    onSurface = Color.Black,
+    onSurfaceVariant = Color(0xFF1E293B)
+)
+
 @Composable
 fun FicgTheme(
     darkTheme: Boolean,
+    highContrast: Boolean = false,
     content: @Composable () -> Unit
 ) {
+    val scheme = when {
+        darkTheme && highContrast -> HighContrastDarkColors
+        darkTheme -> DarkColors
+        highContrast -> HighContrastLightColors
+        else -> LightColors
+    }
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = scheme,
         content = content
     )
 }
 
-fun parseHexColor(hex: String, fallback: Color = FicgPink): Color {
+fun parseHexColor(hex: String, fallback: Color = FicgPurple): Color {
     return try {
         Color(android.graphics.Color.parseColor(hex))
     } catch (_: Exception) {

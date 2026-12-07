@@ -1,0 +1,39 @@
+name: Stage 2 Staging Lab (Neon + Supabase)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stage2-staging-test:
+    name: Run Isolated Neon Schema & Supabase Storage Lab
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies cleanly
+        run: npm ci --no-audit --no-fund
+
+      - name: Run local isolated Stage 2 unit checks
+        run: node --test tests/migration_lab_stage2.test.mjs
+
+      - name: Run live Stage 2 synthetic check (when staging secrets are configured)
+        if: ${{ secrets.STAGE2_NEON_DATABASE_URL != '' || (secrets.STAGE2_SUPABASE_URL != '' && secrets.STAGE2_SUPABASE_SERVICE_KEY != '') }}
+        env:
+          STAGE2_ALLOW_LIVE: '1'
+          STAGE2_NEON_DATABASE_URL: ${{ secrets.STAGE2_NEON_DATABASE_URL }}
+          STAGE2_SUPABASE_URL: ${{ secrets.STAGE2_SUPABASE_URL }}
+          STAGE2_SUPABASE_BUCKET: ${{ secrets.STAGE2_SUPABASE_BUCKET }}
+          STAGE2_SUPABASE_SERVICE_KEY: ${{ secrets.STAGE2_SUPABASE_SERVICE_KEY }}
+        run: ./node_modules/.bin/tsx migration_lab/run_stage2_lab.ts

@@ -5,5 +5,13 @@
         <item name="android:statusBarColor">@color/ficg_black</item>
         <item name="android:navigationBarColor">@color/ficg_black</item>
     </style>
+
+    <style name="Theme.FICG.Splash" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ficg_splash_black</item>
+        <item name="android:statusBarColor">@color/ficg_splash_black</item>
+        <item name="android:navigationBarColor">@color/ficg_splash_black</item>
+    </style>
+
     <color name="ficg_black">#0D0D10</color>
+    <color name="ficg_splash_black">#000000</color>
 </resources>

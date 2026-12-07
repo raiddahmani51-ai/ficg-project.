@@ -9,11 +9,13 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import {
   getTranslations,
-  translateContentOnly,
+  translateErrorCode,
 } from '../i18n/translations';
+import {ApiError} from '../services/api';
+import {translateTextViaServer} from '../services/translate';
 import {
   GameCode,
   GameInfo,
@@ -57,12 +59,64 @@ export function OfflineHubView({
 
   const [subTab, setSubTab] = useState<HubSubTab>('news');
   const [selectedGameId, setSelectedGameId] = useState<string>(initialGameFilter);
+
+  useEffect(() => {
+    setSelectedGameId(initialGameFilter);
+  }, [initialGameFilter]);
   const [searchQuery, setSearchQuery] = useState('');
   const [onlySavedOffline, setOnlySavedOffline] = useState(false);
   const [codePlatform, setCodePlatform] = useState<CodePlatform>('ps5');
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [translatedNewsIds, setTranslatedNewsIds] = useState<Record<string, boolean>>({});
+  const [translatedNews, setTranslatedNews] = useState<
+    Record<string, {title: string; summary: string}>
+  >({});
+  const [translatingNewsIds, setTranslatingNewsIds] = useState<Record<string, boolean>>({});
+  const [translateNewsErrors, setTranslateNewsErrors] = useState<Record<string, string>>({});
   const [readingArticle, setReadingArticle] = useState<NewsArticle | null>(null);
+
+  const toggleTranslateNews = async (article: NewsArticle) => {
+    const cacheKey = `${article.id}:${language}`;
+    if (translatedNews[cacheKey]) {
+      setTranslatedNews((prev) => {
+        const next = {...prev};
+        delete next[cacheKey];
+        return next;
+      });
+      setTranslateNewsErrors((prev) => {
+        const next = {...prev};
+        delete next[cacheKey];
+        return next;
+      });
+      return;
+    }
+    setTranslatingNewsIds((prev) => ({...prev, [cacheKey]: true}));
+    setTranslateNewsErrors((prev) => {
+      const next = {...prev};
+      delete next[cacheKey];
+      return next;
+    });
+    try {
+      const [trTitle, trSummary] = await Promise.all([
+        translateTextViaServer(article.title, language),
+        translateTextViaServer(article.summary, language),
+      ]);
+      setTranslatedNews((prev) => ({
+        ...prev,
+        [cacheKey]: {
+          title: trTitle.translatedText,
+          summary: trSummary.translatedText,
+        },
+      }));
+    } catch (err) {
+      const msg =
+        err instanceof ApiError
+          ? translateErrorCode(err.errorCode || err.message, language)
+          : t.errTranslationFailed;
+      setTranslateNewsErrors((prev) => ({...prev, [cacheKey]: msg}));
+    } finally {
+      setTranslatingNewsIds((prev) => ({...prev, [cacheKey]: false}));
+    }
+  };
 
   const filteredNews = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -155,7 +209,7 @@ export function OfflineHubView({
               className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold border cursor-pointer ${
                 onlySavedOffline
                   ? 'bg-[#EC4899] border-[#EC4899] text-white'
-                  : 'border-slate-200 dark:border-white/15 bg-white dark:bg-[#18181D] text-slate-700 dark:text-[#F4F2ED]'
+                  : 'border-slate-200 dark:border-white/15 bg-white dark:bg-[#090612] text-slate-700 dark:text-[#F4F2ED]'
               }`}
             >
               <BookmarkCheck className="h-3.5 w-3.5" />
@@ -166,7 +220,7 @@ export function OfflineHubView({
               type="button"
               onClick={onSyncNow}
               disabled={!isOnline || isSyncing}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#18181D] px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-[#F4F2ED] disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#090612] px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-[#F4F2ED] disabled:opacity-50 cursor-pointer"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
               <span>{t.syncNow}</span>
@@ -183,7 +237,7 @@ export function OfflineHubView({
 
       {/* Sub-Tabs + Search */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-[#18181D] p-1 border border-slate-200 dark:border-white/10 w-fit">
+        <div className="flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-[#090612] p-1 border border-slate-200 dark:border-white/10 w-fit">
           <button
             type="button"
             onClick={() => setSubTab('news')}
@@ -215,7 +269,7 @@ export function OfflineHubView({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t.searchOfflinePlaceholder}
-            className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#18181D] py-2 ps-9 pe-3 text-sm text-slate-900 dark:text-[#F4F2ED] placeholder-slate-400 focus:border-[#EC4899] focus:outline-none"
+            className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-white dark:bg-[#090612] py-2 ps-9 pe-3 text-sm text-slate-900 dark:text-[#F4F2ED] placeholder-slate-400 focus:border-[#EC4899] focus:outline-none"
           />
         </div>
       </div>
@@ -253,17 +307,21 @@ export function OfflineHubView({
       {subTab === 'news' && (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {filteredNews.length === 0 ? (
-            <div className="col-span-full rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#18181D] p-10 text-center text-sm text-slate-500 dark:text-[#9CA3AF]">
+            <div className="col-span-full rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#090612] p-10 text-center text-sm text-slate-500 dark:text-[#9CA3AF]">
               {t.noNewsOffline}
             </div>
           ) : (
             filteredNews.map((article) => {
               const isSaved = savedKeys.includes(`news:${article.id}`);
-              const isTranslated = Boolean(translatedNewsIds[article.id]);
+              const nKey = `${article.id}:${language}`;
+              const nTrans = translatedNews[nKey];
+              const isTranslated = Boolean(nTrans);
+              const isTranslating = Boolean(translatingNewsIds[nKey]);
+              const nErr = translateNewsErrors[nKey];
               return (
                 <article
                   key={article.id}
-                  className="flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#18181D]"
+                  className="flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#090612]"
                 >
                   <div>
                     <button
@@ -297,33 +355,34 @@ export function OfflineHubView({
                         className="block text-start cursor-pointer"
                       >
                         <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-[#F4F2ED] hover:text-[#EC4899] transition-colors">
-                          {isTranslated
-                            ? translateContentOnly(article.title, language)
-                            : article.title}
+                          {nTrans ? nTrans.title : article.title}
                         </h2>
                       </button>
 
                       <p className="text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-[#9CA3AF] line-clamp-3">
-                        {isTranslated
-                          ? translateContentOnly(article.summary, language)
-                          : article.summary}
+                        {nTrans ? nTrans.summary : article.summary}
                       </p>
+                      {nErr && (
+                        <p className="text-xs text-rose-500 dark:text-rose-300">{nErr}</p>
+                      )}
                     </div>
                   </div>
 
                   <div className="flex items-center justify-between border-t border-slate-200 dark:border-white/10 px-4 py-3 text-xs">
                     <button
                       type="button"
-                      onClick={() =>
-                        setTranslatedNewsIds((prev) => ({
-                          ...prev,
-                          [article.id]: !prev[article.id],
-                        }))
-                      }
-                      className="inline-flex items-center gap-1 text-slate-600 dark:text-[#D1D5DB] hover:text-[#EC4899] cursor-pointer"
+                      disabled={isTranslating}
+                      onClick={() => toggleTranslateNews(article)}
+                      className="inline-flex items-center gap-1 text-slate-600 dark:text-[#D1D5DB] hover:text-[#EC4899] cursor-pointer disabled:opacity-60"
                     >
                       <Languages className="h-3.5 w-3.5" />
-                      <span>{isTranslated ? t.showOriginalBtn : t.translateBtn}</span>
+                      <span>
+                        {isTranslating
+                          ? t.translatingLabel
+                          : isTranslated
+                            ? t.showOriginalBtn
+                            : t.translateBtn}
+                      </span>
                     </button>
 
                     <button
@@ -353,7 +412,7 @@ export function OfflineHubView({
       {/* Game Codes Content */}
       {subTab === 'codes' && (
         <div className="space-y-5">
-          <div className="flex flex-wrap items-center gap-1.5 rounded-lg bg-slate-100 dark:bg-[#18181D] p-1 border border-slate-200 dark:border-white/10 w-fit">
+          <div className="flex flex-wrap items-center gap-1.5 rounded-lg bg-slate-100 dark:bg-[#090612] p-1 border border-slate-200 dark:border-white/10 w-fit">
             {(
               [
                 {id: 'ps5', label: 'PlayStation'},
@@ -384,7 +443,7 @@ export function OfflineHubView({
               return (
                 <div
                   key={code.id}
-                  className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#18181D] p-5"
+                  className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#090612] p-5"
                 >
                   <div className="space-y-2">
                     <div className="flex items-start justify-between gap-2">
@@ -454,7 +513,7 @@ export function OfflineHubView({
                           (btn, idx) => (
                             <kbd
                               key={idx}
-                              className="inline-flex min-w-[2rem] h-7 items-center justify-center rounded border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-[#0D0D10] px-2 font-mono text-xs font-semibold text-slate-900 dark:text-[#F4F2ED]"
+                              className="inline-flex min-w-[2rem] h-7 items-center justify-center rounded border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black px-2 font-mono text-xs font-semibold text-slate-900 dark:text-[#F4F2ED]"
                             >
                               {btn}
                             </kbd>
@@ -466,7 +525,7 @@ export function OfflineHubView({
                     {(codePlatform === 'pc' || codePlatform === 'mobile') && (
                       <div
                         dir="ltr"
-                        className="rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#0D0D10] px-3 py-2 font-mono text-xs font-bold text-[#EC4899]"
+                        className="rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black px-3 py-2 font-mono text-xs font-bold text-[#EC4899]"
                       >
                         {codePlatform === 'pc' ? code.pcCode : code.mobileCode}
                       </div>
@@ -492,7 +551,7 @@ export function OfflineHubView({
           onClick={() => setReadingArticle(null)}
         >
           <div
-            className="h-full w-full max-w-2xl overflow-y-auto bg-white dark:bg-[#121216] p-6 sm:p-8 space-y-5"
+            className="h-full w-full max-w-2xl overflow-y-auto bg-white dark:bg-[#090612] p-6 sm:p-8 space-y-5 border-s border-slate-200 dark:border-[#9333EA]/30"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-4">

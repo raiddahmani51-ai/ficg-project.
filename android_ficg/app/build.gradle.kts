@@ -22,13 +22,13 @@ android {
         applicationId = "com.faceintel.ficg"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "2.0.0"
+        versionCode = 4
+        versionName = "2.2.0"
 
         buildConfigField(
             "String",
             "DEFAULT_BASE_URL",
-            "\"https://ais-pre-n5sy25ucnd3vdvqcc3qwwt-1015787591101.europe-west2.run.app\""
+            "\"https://ficg-backend.onrender.com\""
         )
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -112,13 +112,29 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
+    implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.compose.foundation:foundation")
 
     // Secure networking (zero secret API keys in app; native AndroidKeyStore used for tokens)
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
-    // Async image loading
+    // Async image & video thumbnail loading
     implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("io.coil-kt:coil-video:2.7.0")
+
+    // Media3 ExoPlayer & Transformer (real video playback, trimming, effects & compression)
+    implementation("androidx.media3:media3-common:1.5.1")
+    implementation("androidx.media3:media3-exoplayer:1.5.1")
+    implementation("androidx.media3:media3-ui:1.5.1")
+    implementation("androidx.media3:media3-transformer:1.5.1")
+    implementation("androidx.media3:media3-effect:1.5.1")
+
+    // CameraX (real video recording inside app)
+    implementation("androidx.camera:camera-core:1.4.1")
+    implementation("androidx.camera:camera-camera2:1.4.1")
+    implementation("androidx.camera:camera-lifecycle:1.4.1")
+    implementation("androidx.camera:camera-video:1.4.1")
+    implementation("androidx.camera:camera-view:1.4.1")
 
     testImplementation("junit:junit:4.13.2")
 }

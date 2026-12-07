@@ -118,6 +118,74 @@ export interface TranslationStrings {
   errMissingCredentials: string;
   errServerSaveFailed: string;
   errPostLength: string;
+  navReels: string;
+  gameSectionsTab: string;
+  offlineArchiveTab: string;
+  followGame: string;
+  followingGame: string;
+  followersWord: string;
+  latestUpdateLabel: string;
+  videoUploadTitle: string;
+  videoTitleLabel: string;
+  videoCaptionLabel: string;
+  uploadVideoBtn: string;
+  uploadProgressLabel: string;
+  compressingVideo: string;
+  shareWord: string;
+  reportWord: string;
+  blockAuthorWord: string;
+  unblockWord: string;
+  vipMembershipTitle: string;
+  vipPendingNotice: string;
+  vipVerifiedActive: string;
+  requestVipBtn: string;
+  retryBtn: string;
+  loadingLabel: string;
+  blockedUsersTitle: string;
+  replyPlaceholder: string;
+  navChat: string;
+  chatsTab: string;
+  friendsListTab: string;
+  friendRequestsTab: string;
+  findPlayersTab: string;
+  notificationsLabel: string;
+  markAllReadBtn: string;
+  addFriendBtn: string;
+  pendingRequestLabel: string;
+  acceptBtn: string;
+  declineBtn: string;
+  removeFriendBtn: string;
+  messageFriendBtn: string;
+  searchPlayersPlaceholder: string;
+  typeMessagePlaceholder: string;
+  sendMessageBtn: string;
+  onlineLabel: string;
+  offlineLabel: string;
+  typingLabel: string;
+  statusSent: string;
+  statusDelivered: string;
+  statusRead: string;
+  noFriendsYet: string;
+  noConversationsYet: string;
+  friendRequestsPrivacyLabel: string;
+  nobodyLabel: string;
+  chatSignInPrompt: string;
+  errFriendsOnly: string;
+  errDmDisabled: string;
+  errFriendRequestsDisabled: string;
+  errSpamDetected: string;
+  errRateLimited: string;
+  errContentModeration: string;
+  navHomeFull: string;
+  navReelsFull: string;
+  navGamesShort: string;
+  navFriendsShort: string;
+  navProfileFull: string;
+  createActionTitle: string;
+  createPostOption: string;
+  searchEverywherePlaceholder: string;
+  originalSoundLabel: string;
+  downloadApkShort: string;
 }
 
 const AR: TranslationStrings = {
@@ -141,8 +209,8 @@ const AR: TranslationStrings = {
   guestPostPrompt: 'سجّل الدخول أو أنشئ حسابك للنشر في مجتمع بلدك والعالم...',
   publishPost: 'نشر في المجتمع',
   translateBtn: 'ترجمة',
-  showOriginalBtn: 'إظهار النص الأصلي',
-  translatedLabel: 'مترجم (مع حفظ النص الأصلي)',
+  showOriginalBtn: 'عرض النص الأصلي',
+  translatedLabel: 'النص الأصلي',
   offlineReady: 'متاح دون إنترنت',
   offlineModeNotice: 'أنت تتصفح النسخة المحفوظة محلياً دون إنترنت. التحديثات الجديدة تتطلب اتصالاً.',
   offlineBadge: 'وضع عدم الاتصال',
@@ -206,6 +274,74 @@ const AR: TranslationStrings = {
   errMissingCredentials: 'يرجى إدخال البريد/اسم المستخدم وكلمة المرور.',
   errServerSaveFailed: 'تعذر حفظ الحساب في قاعدة البيانات، لم يتم تأكيد التسجيل.',
   errPostLength: 'محتوى المنشور يجب أن يكون بين 3 و1000 حرف.',
+  navReels: 'فيديوهات قصيرة',
+  gameSectionsTab: 'أقسام الألعاب',
+  offlineArchiveTab: 'مكتبة الأخبار والأكواد',
+  followGame: 'متابعة اللعبة',
+  followingGame: 'متابَع',
+  followersWord: 'متابع',
+  latestUpdateLabel: 'آخر تحديث للعبة',
+  videoUploadTitle: 'رفع فيديو قصير (حتى 25 MB)',
+  videoTitleLabel: 'عنوان الفيديو',
+  videoCaptionLabel: 'الوصف أو التعليق (Caption)',
+  uploadVideoBtn: 'نشر الفيديو',
+  uploadProgressLabel: 'نسبة الرفع',
+  compressingVideo: 'جارٍ ضغط الفيديو لتحسين السرعة...',
+  shareWord: 'مشاركة',
+  reportWord: 'إبلاغ',
+  blockAuthorWord: 'حظر',
+  unblockWord: 'إلغاء الحظر',
+  vipMembershipTitle: 'عضوية VIP والتحقق من الخادم',
+  vipPendingNotice: 'بوابة الدفع غير مفعّلة حالياً. يتم التحقق من عضوية VIP حصرياً عبر الخادم.',
+  vipVerifiedActive: 'عضوية VIP مفعّلة ومتحقق منها عبر الخادم',
+  requestVipBtn: 'طلب تفعيل لاحقاً',
+  retryBtn: 'إعادة المحاولة',
+  loadingLabel: 'جارٍ التحميل...',
+  blockedUsersTitle: 'المستخدمون المحظورون',
+  replyPlaceholder: 'أضف تعليقاً...',
+  navChat: 'الأصدقاء والدردشة',
+  chatsTab: 'المحادثات',
+  friendsListTab: 'الأصدقاء',
+  friendRequestsTab: 'الطلبات',
+  findPlayersTab: 'البحث عن لاعبين',
+  notificationsLabel: 'الإشعارات',
+  markAllReadBtn: 'تعيين الكل كمقروء',
+  addFriendBtn: 'إضافة صديق',
+  pendingRequestLabel: 'طلب معلّق',
+  acceptBtn: 'قبول',
+  declineBtn: 'رفض',
+  removeFriendBtn: 'إزالة الصديق',
+  messageFriendBtn: 'مراسلة',
+  searchPlayersPlaceholder: 'ابحث باسم اللاعب أو المعرّف...',
+  typeMessagePlaceholder: 'اكتب رسالة لصديقك...',
+  sendMessageBtn: 'إرسال',
+  onlineLabel: 'متصل',
+  offlineLabel: 'غير متصل',
+  typingLabel: 'يكتب الآن...',
+  statusSent: 'تم الإرسال',
+  statusDelivered: 'تم التسليم',
+  statusRead: 'تمت القراءة',
+  noFriendsYet: 'لا يوجد أصدقاء بعد. ابحث عن لاعبين وأرسل طلبات صداقة.',
+  noConversationsYet: 'لا توجد محادثات بعد. ابدأ الدردشة مع أحد أصدقائك.',
+  friendRequestsPrivacyLabel: 'طلبات الصداقة',
+  nobodyLabel: 'لا أحد (مغلق)',
+  chatSignInPrompt: 'سجّل الدخول للتواصل مع أصدقائك والدردشة المباشرة.',
+  errFriendsOnly: 'الرسائل الخاصة مسموحة للأصدقاء المقبولين فقط.',
+  errDmDisabled: 'قام هذا اللاعب بإغلاق الرسائل الخاصة في إعدادات الخصوصية.',
+  errFriendRequestsDisabled: 'قام هذا اللاعب بإيقاف استقبال طلبات الصداقة.',
+  errSpamDetected: 'تم حظر الإرسال مؤقتاً بسبب تكرار الرسائل (حماية السبام).',
+  errRateLimited: 'طلبات كثيرة بسرعة، يرجى الانتظار بضع ثوانٍ.',
+  errContentModeration: 'تم منع الرسالة بواسطة فلتر الحماية من التحرش والاحتيال.',
+  navHomeFull: 'الصفحة الرئيسية',
+  navReelsFull: 'الفيديوهات القصيرة',
+  navGamesShort: 'الألعاب',
+  navFriendsShort: 'الأصدقاء',
+  navProfileFull: 'الملف الشخصي',
+  createActionTitle: 'إنشاء ومشاركة',
+  createPostOption: 'منشور مجتمعي جديد',
+  searchEverywherePlaceholder: 'ابحث عن الألعاب أو اللاعبين...',
+  originalSoundLabel: 'الصوت الأصلي',
+  downloadApkShort: 'تطبيق APK',
 };
 
 const EN: TranslationStrings = {
@@ -294,6 +430,74 @@ const EN: TranslationStrings = {
   errMissingCredentials: 'Please enter your email/username and password.',
   errServerSaveFailed: 'Could not verify account creation in database.',
   errPostLength: 'Post content must be between 3 and 1000 characters.',
+  navReels: 'Short Videos',
+  gameSectionsTab: 'Game Sections',
+  offlineArchiveTab: 'News & Codes Hub',
+  followGame: 'Follow Game',
+  followingGame: 'Following',
+  followersWord: 'followers',
+  latestUpdateLabel: 'Latest Update',
+  videoUploadTitle: 'Upload Short Video (Max 25 MB)',
+  videoTitleLabel: 'Video Title',
+  videoCaptionLabel: 'Caption',
+  uploadVideoBtn: 'Publish Video',
+  uploadProgressLabel: 'Upload Progress',
+  compressingVideo: 'Compressing video for faster upload...',
+  shareWord: 'Share',
+  reportWord: 'Report',
+  blockAuthorWord: 'Block',
+  unblockWord: 'Unblock',
+  vipMembershipTitle: 'VIP Membership (Server-Verified)',
+  vipPendingNotice: 'Real payments are not activated yet. VIP status is strictly verified by the server.',
+  vipVerifiedActive: 'Server-Verified VIP Active',
+  requestVipBtn: 'Reserve Plan Preview',
+  retryBtn: 'Retry',
+  loadingLabel: 'Loading...',
+  blockedUsersTitle: 'Blocked Users',
+  replyPlaceholder: 'Write a comment...',
+  navChat: 'Friends & Chat',
+  chatsTab: 'Chats',
+  friendsListTab: 'Friends',
+  friendRequestsTab: 'Requests',
+  findPlayersTab: 'Find Players',
+  notificationsLabel: 'Notifications',
+  markAllReadBtn: 'Mark all read',
+  addFriendBtn: 'Add Friend',
+  pendingRequestLabel: 'Pending',
+  acceptBtn: 'Accept',
+  declineBtn: 'Decline',
+  removeFriendBtn: 'Remove Friend',
+  messageFriendBtn: 'Message',
+  searchPlayersPlaceholder: 'Search player name or @username...',
+  typeMessagePlaceholder: 'Message your friend...',
+  sendMessageBtn: 'Send',
+  onlineLabel: 'Online',
+  offlineLabel: 'Offline',
+  typingLabel: 'Typing...',
+  statusSent: 'Sent',
+  statusDelivered: 'Delivered',
+  statusRead: 'Read',
+  noFriendsYet: 'No friends yet. Find players and send a friend request.',
+  noConversationsYet: 'No conversations yet. Start chatting with an accepted friend.',
+  friendRequestsPrivacyLabel: 'Friend Requests',
+  nobodyLabel: 'Nobody (disabled)',
+  chatSignInPrompt: 'Sign in to add friends and start real-time private chats.',
+  errFriendsOnly: 'Private messaging is allowed between accepted friends only.',
+  errDmDisabled: 'This player has disabled direct messages in privacy settings.',
+  errFriendRequestsDisabled: 'This player is not accepting friend requests.',
+  errSpamDetected: 'Message blocked by anti-spam protection (duplicate burst).',
+  errRateLimited: 'Too many requests too quickly. Please wait a moment.',
+  errContentModeration: 'Message blocked by harassment & scam safety filter.',
+  navHomeFull: 'Home',
+  navReelsFull: 'Short Videos',
+  navGamesShort: 'Games',
+  navFriendsShort: 'Friends',
+  navProfileFull: 'Profile',
+  createActionTitle: 'Create & Share',
+  createPostOption: 'New Community Post',
+  searchEverywherePlaceholder: 'Search games or players...',
+  originalSoundLabel: 'Original Sound',
+  downloadApkShort: 'Android APK',
 };
 
 const FR: TranslationStrings = {
@@ -382,6 +586,74 @@ const FR: TranslationStrings = {
   errMissingCredentials: 'Veuillez remplir l’identifiant et le mot de passe.',
   errServerSaveFailed: 'Échec de vérification de l’enregistrement en base de données.',
   errPostLength: 'La publication doit contenir entre 3 et 1000 caractères.',
+  navReels: 'Vidéos courtes',
+  gameSectionsTab: 'Sections Jeux',
+  offlineArchiveTab: 'Actus & Codes',
+  followGame: 'Suivre',
+  followingGame: 'Suivi',
+  followersWord: 'abonnés',
+  latestUpdateLabel: 'Dernière mise à jour',
+  videoUploadTitle: 'Publier une vidéo courte (25 Mo max)',
+  videoTitleLabel: 'Titre de la vidéo',
+  videoCaptionLabel: 'Légende',
+  uploadVideoBtn: 'Publier la vidéo',
+  uploadProgressLabel: 'Progression',
+  compressingVideo: 'Compression vidéo en cours...',
+  shareWord: 'Partager',
+  reportWord: 'Signaler',
+  blockAuthorWord: 'Bloquer',
+  unblockWord: 'Débloquer',
+  vipMembershipTitle: 'Statut VIP (vérifié serveur)',
+  vipPendingNotice: 'Paiements non activés. Le statut VIP est vérifié uniquement côté serveur.',
+  vipVerifiedActive: 'VIP actif et vérifié par le serveur',
+  requestVipBtn: 'Pré-enregistrer le plan',
+  retryBtn: 'Réessayer',
+  loadingLabel: 'Chargement...',
+  blockedUsersTitle: 'Utilisateurs bloqués',
+  replyPlaceholder: 'Ajouter un commentaire...',
+  navChat: 'Amis & Chat',
+  chatsTab: 'Discussions',
+  friendsListTab: 'Amis',
+  friendRequestsTab: 'Demandes',
+  findPlayersTab: 'Trouver des joueurs',
+  notificationsLabel: 'Notifications',
+  markAllReadBtn: 'Tout marquer lu',
+  addFriendBtn: 'Ajouter',
+  pendingRequestLabel: 'En attente',
+  acceptBtn: 'Accepter',
+  declineBtn: 'Refuser',
+  removeFriendBtn: 'Retirer ami',
+  messageFriendBtn: 'Message',
+  searchPlayersPlaceholder: 'Rechercher un joueur ou @pseudo...',
+  typeMessagePlaceholder: 'Écrire un message à votre ami...',
+  sendMessageBtn: 'Envoyer',
+  onlineLabel: 'En ligne',
+  offlineLabel: 'Hors ligne',
+  typingLabel: 'Écrit...',
+  statusSent: 'Envoyé',
+  statusDelivered: 'Reçu',
+  statusRead: 'Lu',
+  noFriendsYet: 'Aucun ami pour le moment.',
+  noConversationsYet: 'Aucune conversation pour le moment.',
+  friendRequestsPrivacyLabel: 'Demandes d’ami',
+  nobodyLabel: 'Personne (fermé)',
+  chatSignInPrompt: 'Connectez-vous pour ajouter des amis et discuter en direct.',
+  errFriendsOnly: 'Les messages privés sont réservés aux amis acceptés.',
+  errDmDisabled: 'Ce joueur a désactivé les messages privés.',
+  errFriendRequestsDisabled: 'Ce joueur n’accepte pas les demandes d’ami.',
+  errSpamDetected: 'Message bloqué par la protection anti-spam.',
+  errRateLimited: 'Trop de requêtes rapides, veuillez patienter.',
+  errContentModeration: 'Message bloqué par le filtre de sécurité.',
+  navHomeFull: 'Accueil',
+  navReelsFull: 'Vidéos courtes',
+  navGamesShort: 'Jeux',
+  navFriendsShort: 'Amis',
+  navProfileFull: 'Profil',
+  createActionTitle: 'Créer et partager',
+  createPostOption: 'Nouveau post communautaire',
+  searchEverywherePlaceholder: 'Rechercher jeux ou joueurs...',
+  originalSoundLabel: 'Son original',
+  downloadApkShort: 'APK Android',
 };
 
 const ES: TranslationStrings = {
@@ -470,6 +742,74 @@ const ES: TranslationStrings = {
   errMissingCredentials: 'Ingresa correo/usuario y contraseña.',
   errServerSaveFailed: 'No se pudo verificar el guardado de la cuenta en la base de datos.',
   errPostLength: 'La publicación debe tener entre 3 y 1000 caracteres.',
+  navReels: 'Videos Cortos',
+  gameSectionsTab: 'Secciones de Juegos',
+  offlineArchiveTab: 'Noticias y Códigos',
+  followGame: 'Seguir juego',
+  followingGame: 'Siguiendo',
+  followersWord: 'seguidores',
+  latestUpdateLabel: 'Última actualización',
+  videoUploadTitle: 'Subir video corto (máx. 25 MB)',
+  videoTitleLabel: 'Título del video',
+  videoCaptionLabel: 'Descripción',
+  uploadVideoBtn: 'Publicar video',
+  uploadProgressLabel: 'Progreso',
+  compressingVideo: 'Comprimiendo video...',
+  shareWord: 'Compartir',
+  reportWord: 'Reportar',
+  blockAuthorWord: 'Bloquear',
+  unblockWord: 'Desbloquear',
+  vipMembershipTitle: 'Membresía VIP (verificada)',
+  vipPendingNotice: 'Pagos no activados aún. El estado VIP se verifica únicamente en el servidor.',
+  vipVerifiedActive: 'VIP verificado por servidor activo',
+  requestVipBtn: 'Registrar interés',
+  retryBtn: 'Reintentar',
+  loadingLabel: 'Cargando...',
+  blockedUsersTitle: 'Usuarios bloqueados',
+  replyPlaceholder: 'Escribe un comentario...',
+  navChat: 'Amigos y Chat',
+  chatsTab: 'Chats',
+  friendsListTab: 'Amigos',
+  friendRequestsTab: 'Solicitudes',
+  findPlayersTab: 'Buscar jugadores',
+  notificationsLabel: 'Notificaciones',
+  markAllReadBtn: 'Marcar leídas',
+  addFriendBtn: 'Añadir amigo',
+  pendingRequestLabel: 'Pendiente',
+  acceptBtn: 'Aceptar',
+  declineBtn: 'Rechazar',
+  removeFriendBtn: 'Eliminar amigo',
+  messageFriendBtn: 'Mensaje',
+  searchPlayersPlaceholder: 'Buscar jugador o @usuario...',
+  typeMessagePlaceholder: 'Escribe un mensaje a tu amigo...',
+  sendMessageBtn: 'Enviar',
+  onlineLabel: 'En línea',
+  offlineLabel: 'Desconectado',
+  typingLabel: 'Escribiendo...',
+  statusSent: 'Enviado',
+  statusDelivered: 'Entregado',
+  statusRead: 'Leído',
+  noFriendsYet: 'Aún no tienes amigos.',
+  noConversationsYet: 'Aún no hay conversaciones.',
+  friendRequestsPrivacyLabel: 'Solicitudes de amistad',
+  nobodyLabel: 'Nadie (desactivado)',
+  chatSignInPrompt: 'Inicia sesión para añadir amigos y chatear en tiempo real.',
+  errFriendsOnly: 'Los mensajes privados son solo para amigos aceptados.',
+  errDmDisabled: 'Este jugador desactivó los mensajes directos.',
+  errFriendRequestsDisabled: 'Este jugador no acepta solicitudes de amistad.',
+  errSpamDetected: 'Mensaje bloqueado por protección anti-spam.',
+  errRateLimited: 'Demasiadas solicitudes seguidas. Espera un momento.',
+  errContentModeration: 'Mensaje bloqueado por el filtro de seguridad.',
+  navHomeFull: 'Inicio',
+  navReelsFull: 'Videos Cortos',
+  navGamesShort: 'Juegos',
+  navFriendsShort: 'Amigos',
+  navProfileFull: 'Perfil',
+  createActionTitle: 'Crear y compartir',
+  createPostOption: 'Nueva publicación',
+  searchEverywherePlaceholder: 'Buscar juegos o jugadores...',
+  originalSoundLabel: 'Sonido original',
+  downloadApkShort: 'APK Android',
 };
 
 const DE: TranslationStrings = {
@@ -558,6 +898,74 @@ const DE: TranslationStrings = {
   errMissingCredentials: 'Bitte Benutzername/E-Mail und Passwort eingeben.',
   errServerSaveFailed: 'Konto konnte nicht in der Datenbank bestätigt werden.',
   errPostLength: 'Beitrag muss zwischen 3 und 1000 Zeichen lang sein.',
+  navReels: 'Kurzvideos',
+  gameSectionsTab: 'Spielbereiche',
+  offlineArchiveTab: 'News & Codes',
+  followGame: 'Folgen',
+  followingGame: 'Gefolgt',
+  followersWord: 'Follower',
+  latestUpdateLabel: 'Letztes Update',
+  videoUploadTitle: 'Kurzvideo hochladen (max. 25 MB)',
+  videoTitleLabel: 'Videotitel',
+  videoCaptionLabel: 'Beschreibung',
+  uploadVideoBtn: 'Video veröffentlichen',
+  uploadProgressLabel: 'Upload-Fortschritt',
+  compressingVideo: 'Video wird komprimiert...',
+  shareWord: 'Teilen',
+  reportWord: 'Melden',
+  blockAuthorWord: 'Blockieren',
+  unblockWord: 'Entsperren',
+  vipMembershipTitle: 'VIP-Status (Server-verifiziert)',
+  vipPendingNotice: 'Zahlungen noch nicht aktiv. VIP-Status wird strikt serverseitig geprüft.',
+  vipVerifiedActive: 'Server-verifizierter VIP aktiv',
+  requestVipBtn: 'Plan vormerken',
+  retryBtn: 'Erneut versuchen',
+  loadingLabel: 'Lädt...',
+  blockedUsersTitle: 'Blockierte Nutzer',
+  replyPlaceholder: 'Kommentar schreiben...',
+  navChat: 'Freunde & Chat',
+  chatsTab: 'Chats',
+  friendsListTab: 'Freunde',
+  friendRequestsTab: 'Anfragen',
+  findPlayersTab: 'Spieler finden',
+  notificationsLabel: 'Mitteilungen',
+  markAllReadBtn: 'Alle gelesen',
+  addFriendBtn: 'Freund hinzufügen',
+  pendingRequestLabel: 'Ausstehend',
+  acceptBtn: 'Annehmen',
+  declineBtn: 'Ablehnen',
+  removeFriendBtn: 'Freund entfernen',
+  messageFriendBtn: 'Nachricht',
+  searchPlayersPlaceholder: 'Spieler oder @Benutzername suchen...',
+  typeMessagePlaceholder: 'Nachricht an Freund schreiben...',
+  sendMessageBtn: 'Senden',
+  onlineLabel: 'Online',
+  offlineLabel: 'Offline',
+  typingLabel: 'Schreibt...',
+  statusSent: 'Gesendet',
+  statusDelivered: 'Zugestellt',
+  statusRead: 'Gelesen',
+  noFriendsYet: 'Noch keine Freunde.',
+  noConversationsYet: 'Noch keine Unterhaltungen.',
+  friendRequestsPrivacyLabel: 'Freundschaftsanfragen',
+  nobodyLabel: 'Niemand',
+  chatSignInPrompt: 'Melde dich an, um mit Freunden in Echtzeit zu chatten.',
+  errFriendsOnly: 'Direktnachrichten sind nur zwischen bestätigten Freunden erlaubt.',
+  errDmDisabled: 'Dieser Spieler hat Direktnachrichten deaktiviert.',
+  errFriendRequestsDisabled: 'Dieser Spieler nimmt keine Freundschaftsanfragen an.',
+  errSpamDetected: 'Nachricht durch Anti-Spam-Schutz blockiert.',
+  errRateLimited: 'Zu viele Anfragen. Bitte kurz warten.',
+  errContentModeration: 'Nachricht vom Sicherheitsfilter blockiert.',
+  navHomeFull: 'Startseite',
+  navReelsFull: 'Kurzvideos',
+  navGamesShort: 'Spiele',
+  navFriendsShort: 'Freunde',
+  navProfileFull: 'Profil',
+  createActionTitle: 'Erstellen & Teilen',
+  createPostOption: 'Neuer Community-Beitrag',
+  searchEverywherePlaceholder: 'Spiele oder Spieler suchen...',
+  originalSoundLabel: 'Originalton',
+  downloadApkShort: 'Android APK',
 };
 
 const PT: TranslationStrings = {
@@ -646,6 +1054,74 @@ const PT: TranslationStrings = {
   errMissingCredentials: 'Preencha usuário/e-mail e senha.',
   errServerSaveFailed: 'Não foi possível confirmar o salvamento da conta.',
   errPostLength: 'A publicação deve ter entre 3 e 1000 caracteres.',
+  navReels: 'Vídeos Curtos',
+  gameSectionsTab: 'Seções de Jogos',
+  offlineArchiveTab: 'Notícias e Códigos',
+  followGame: 'Seguir jogo',
+  followingGame: 'Seguindo',
+  followersWord: 'seguidores',
+  latestUpdateLabel: 'Última atualização',
+  videoUploadTitle: 'Enviar vídeo curto (máx. 25 MB)',
+  videoTitleLabel: 'Título do vídeo',
+  videoCaptionLabel: 'Legenda',
+  uploadVideoBtn: 'Publicar vídeo',
+  uploadProgressLabel: 'Progresso',
+  compressingVideo: 'Comprimindo vídeo...',
+  shareWord: 'Compartilhar',
+  reportWord: 'Denunciar',
+  blockAuthorWord: 'Bloquear',
+  unblockWord: 'Desbloquear',
+  vipMembershipTitle: 'Assinatura VIP (servidor)',
+  vipPendingNotice: 'Pagamentos ainda não ativados. Status VIP verificado apenas no servidor.',
+  vipVerifiedActive: 'VIP verificado pelo servidor ativo',
+  requestVipBtn: 'Registrar interesse',
+  retryBtn: 'Tentar novamente',
+  loadingLabel: 'Carregando...',
+  blockedUsersTitle: 'Usuários bloqueados',
+  replyPlaceholder: 'Escreva um comentário...',
+  navChat: 'Amigos e Chat',
+  chatsTab: 'Conversas',
+  friendsListTab: 'Amigos',
+  friendRequestsTab: 'Pedidos',
+  findPlayersTab: 'Buscar jogadores',
+  notificationsLabel: 'Notificações',
+  markAllReadBtn: 'Marcar lidas',
+  addFriendBtn: 'Adicionar',
+  pendingRequestLabel: 'Pendente',
+  acceptBtn: 'Aceitar',
+  declineBtn: 'Recusar',
+  removeFriendBtn: 'Remover amigo',
+  messageFriendBtn: 'Mensagem',
+  searchPlayersPlaceholder: 'Buscar jogador ou @usuário...',
+  typeMessagePlaceholder: 'Escreva uma mensagem ao seu amigo...',
+  sendMessageBtn: 'Enviar',
+  onlineLabel: 'Online',
+  offlineLabel: 'Offline',
+  typingLabel: 'Digitando...',
+  statusSent: 'Enviada',
+  statusDelivered: 'Entregue',
+  statusRead: 'Lida',
+  noFriendsYet: 'Nenhum amigo ainda.',
+  noConversationsYet: 'Nenhuma conversa ainda.',
+  friendRequestsPrivacyLabel: 'Pedidos de amizade',
+  nobodyLabel: 'Ninguém',
+  chatSignInPrompt: 'Entre para adicionar amigos e conversar em tempo real.',
+  errFriendsOnly: 'Mensagens privadas permitidas apenas entre amigos aceitos.',
+  errDmDisabled: 'Este jogador desativou mensagens diretas.',
+  errFriendRequestsDisabled: 'Este jogador não está aceitando pedidos de amizade.',
+  errSpamDetected: 'Mensagem bloqueada pela proteção anti-spam.',
+  errRateLimited: 'Muitas solicitações seguidas. Aguarde um instante.',
+  errContentModeration: 'Mensagem bloqueada pelo filtro de segurança.',
+  navHomeFull: 'Início',
+  navReelsFull: 'Vídeos Curtos',
+  navGamesShort: 'Jogos',
+  navFriendsShort: 'Amigos',
+  navProfileFull: 'Perfil',
+  createActionTitle: 'Criar e compartilhar',
+  createPostOption: 'Nova publicação',
+  searchEverywherePlaceholder: 'Buscar jogos ou jogadores...',
+  originalSoundLabel: 'Som original',
+  downloadApkShort: 'APK Android',
 };
 
 const TR: TranslationStrings = {
@@ -734,6 +1210,74 @@ const TR: TranslationStrings = {
   errMissingCredentials: 'Lütfen kullanıcı adı/e-posta ve şifre girin.',
   errServerSaveFailed: 'Hesabın veritabanına kaydı doğrulanamadı.',
   errPostLength: 'Gönderi 3 ile 1000 karakter arasında olmalıdır.',
+  navReels: 'Kısa Videolar',
+  gameSectionsTab: 'Oyun Bölümleri',
+  offlineArchiveTab: 'Haberler ve Kodlar',
+  followGame: 'Takip Et',
+  followingGame: 'Takip Ediliyor',
+  followersWord: 'takipçi',
+  latestUpdateLabel: 'Son Güncelleme',
+  videoUploadTitle: 'Kısa Video Yükle (Maks 25 MB)',
+  videoTitleLabel: 'Video Başlığı',
+  videoCaptionLabel: 'Açıklama',
+  uploadVideoBtn: 'Videoyu Yayınla',
+  uploadProgressLabel: 'Yükleme Durumu',
+  compressingVideo: 'Video sıkıştırılıyor...',
+  shareWord: 'Paylaş',
+  reportWord: 'Bildir',
+  blockAuthorWord: 'Engelle',
+  unblockWord: 'Engeli Kaldır',
+  vipMembershipTitle: 'VIP Üyelik (Sunucu Doğrulamalı)',
+  vipPendingNotice: 'Ödemeler henüz aktif değil. VIP durumu yalnızca sunucu tarafından doğrulanır.',
+  vipVerifiedActive: 'Sunucu Doğrulamalı VIP Aktif',
+  requestVipBtn: 'Plan Önizleme Talebi',
+  retryBtn: 'Tekrar Dene',
+  loadingLabel: 'Yükleniyor...',
+  blockedUsersTitle: 'Engellenen Kullanıcılar',
+  replyPlaceholder: 'Yorum yaz...',
+  navChat: 'Arkadaşlar & Sohbet',
+  chatsTab: 'Sohbetler',
+  friendsListTab: 'Arkadaşlar',
+  friendRequestsTab: 'İstekler',
+  findPlayersTab: 'Oyuncu Bul',
+  notificationsLabel: 'Bildirimler',
+  markAllReadBtn: 'Tümünü okundu say',
+  addFriendBtn: 'Arkadaş Ekle',
+  pendingRequestLabel: 'Beklemede',
+  acceptBtn: 'Kabul Et',
+  declineBtn: 'Reddet',
+  removeFriendBtn: 'Arkadaşı Çıkar',
+  messageFriendBtn: 'Mesaj At',
+  searchPlayersPlaceholder: 'Oyuncu veya @kullanıcı ara...',
+  typeMessagePlaceholder: 'Arkadaşına bir mesaj yaz...',
+  sendMessageBtn: 'Gönder',
+  onlineLabel: 'Çevrimiçi',
+  offlineLabel: 'Çevrimdışı',
+  typingLabel: 'Yazıyor...',
+  statusSent: 'Gönderildi',
+  statusDelivered: 'İletildi',
+  statusRead: 'Okundu',
+  noFriendsYet: 'Henüz arkadaşın yok.',
+  noConversationsYet: 'Henüz sohbet yok.',
+  friendRequestsPrivacyLabel: 'Arkadaşlık İstekleri',
+  nobodyLabel: 'Hiç kimse',
+  chatSignInPrompt: 'Arkadaş eklemek ve gerçek zamanlı sohbet etmek için giriş yap.',
+  errFriendsOnly: 'Özel mesajlar yalnızca onaylı arkadaşlar arasında gönderilebilir.',
+  errDmDisabled: 'Bu oyuncu özel mesajları kapattı.',
+  errFriendRequestsDisabled: 'Bu oyuncu arkadaşlık isteği kabul etmiyor.',
+  errSpamDetected: 'Mesaj spam koruması tarafından engellendi.',
+  errRateLimited: 'Çok hızlı istek gönderildi, lütfen biraz bekleyin.',
+  errContentModeration: 'Mesaj güvenlik filtresi tarafından engellendi.',
+  navHomeFull: 'Ana Sayfa',
+  navReelsFull: 'Kısa Videolar',
+  navGamesShort: 'Oyunlar',
+  navFriendsShort: 'Arkadaşlar',
+  navProfileFull: 'Profil',
+  createActionTitle: 'Oluştur ve Paylaş',
+  createPostOption: 'Yeni Topluluk Gönderisi',
+  searchEverywherePlaceholder: 'Oyun veya oyuncu ara...',
+  originalSoundLabel: 'Orijinal Ses',
+  downloadApkShort: 'Android APK',
 };
 
 const JA: TranslationStrings = {
@@ -822,6 +1366,74 @@ const JA: TranslationStrings = {
   errMissingCredentials: 'ユーザー名/メールとパスワードを入力してください。',
   errServerSaveFailed: 'データベースへの保存を確認できませんでした。',
   errPostLength: '投稿内容は3〜1000文字で入力してください。',
+  navReels: 'ショート動画',
+  gameSectionsTab: 'ゲームセクション',
+  offlineArchiveTab: 'ニュースとコード',
+  followGame: 'フォロー',
+  followingGame: 'フォロー中',
+  followersWord: 'フォロワー',
+  latestUpdateLabel: '最新アップデート',
+  videoUploadTitle: 'ショート動画アップロード (最大 25 MB)',
+  videoTitleLabel: '動画タイトル',
+  videoCaptionLabel: 'キャプション',
+  uploadVideoBtn: '動画を公開',
+  uploadProgressLabel: 'アップロード進捗',
+  compressingVideo: '動画を圧縮しています...',
+  shareWord: '共有',
+  reportWord: '通報',
+  blockAuthorWord: 'ブロック',
+  unblockWord: '解除',
+  vipMembershipTitle: 'VIP 会員（サーバー認証）',
+  vipPendingNotice: '決済はまだ有効化されていません。VIPステータスはサーバー側でのみ確認されます。',
+  vipVerifiedActive: 'サーバー認証済み VIP 有効',
+  requestVipBtn: 'プランを予約',
+  retryBtn: '再試行',
+  loadingLabel: '読み込み中...',
+  blockedUsersTitle: 'ブロック中のユーザー',
+  replyPlaceholder: 'コメントを書く...',
+  navChat: 'フレンドとチャット',
+  chatsTab: 'チャット',
+  friendsListTab: 'フレンド',
+  friendRequestsTab: '申請',
+  findPlayersTab: 'プレイヤー検索',
+  notificationsLabel: '通知',
+  markAllReadBtn: 'すべて既読',
+  addFriendBtn: 'フレンド追加',
+  pendingRequestLabel: '保留中',
+  acceptBtn: '承認',
+  declineBtn: '拒否',
+  removeFriendBtn: 'フレンド削除',
+  messageFriendBtn: 'メッセージ',
+  searchPlayersPlaceholder: 'プレイヤー名やIDを検索...',
+  typeMessagePlaceholder: 'フレンドにメッセージを入力...',
+  sendMessageBtn: '送信',
+  onlineLabel: 'オンライン',
+  offlineLabel: 'オフライン',
+  typingLabel: '入力中...',
+  statusSent: '送信済み',
+  statusDelivered: '配信済み',
+  statusRead: '既読',
+  noFriendsYet: 'まだフレンドがいません。',
+  noConversationsYet: 'まだ会話がありません。',
+  friendRequestsPrivacyLabel: 'フレンド申請',
+  nobodyLabel: '許可しない',
+  chatSignInPrompt: 'ログインしてフレンドとリアルタイムチャットを始めましょう。',
+  errFriendsOnly: 'プライベートメッセージは承認済みフレンド限定です。',
+  errDmDisabled: 'このプレイヤーはDMを無効にしています。',
+  errFriendRequestsDisabled: 'このプレイヤーはフレンド申請を受け付けていません。',
+  errSpamDetected: 'スパム対策によりメッセージがブロックされました。',
+  errRateLimited: '送信回数が多すぎます。少し待ってから再試行してください。',
+  errContentModeration: '安全フィルターによりメッセージがブロックされました。',
+  navHomeFull: 'ホーム',
+  navReelsFull: 'ショート動画',
+  navGamesShort: 'ゲーム',
+  navFriendsShort: 'フレンド',
+  navProfileFull: 'プロフィール',
+  createActionTitle: '作成して共有',
+  createPostOption: '新しいコミュニティ投稿',
+  searchEverywherePlaceholder: 'ゲームやプレイヤーを検索...',
+  originalSoundLabel: 'オリジナルサウンド',
+  downloadApkShort: 'Android APK',
 };
 
 const ZH: TranslationStrings = {
@@ -910,6 +1522,74 @@ const ZH: TranslationStrings = {
   errMissingCredentials: '请输入邮箱/用户名和密码。',
   errServerSaveFailed: '无法确认账号已保存至数据库。',
   errPostLength: '动态内容需在3到1000个字符之间。',
+  navReels: '短视频',
+  gameSectionsTab: '游戏专区',
+  offlineArchiveTab: '资讯与代码',
+  followGame: '关注游戏',
+  followingGame: '已关注',
+  followersWord: '关注者',
+  latestUpdateLabel: '最新更新',
+  videoUploadTitle: '上传短视频（最大 25 MB）',
+  videoTitleLabel: '视频标题',
+  videoCaptionLabel: '视频文案',
+  uploadVideoBtn: '发布视频',
+  uploadProgressLabel: '上传进度',
+  compressingVideo: '正在压缩视频以加速上传...',
+  shareWord: '分享',
+  reportWord: '举报',
+  blockAuthorWord: '屏蔽',
+  unblockWord: '取消屏蔽',
+  vipMembershipTitle: 'VIP 会员（服务端验证）',
+  vipPendingNotice: '暂未开通真实支付。VIP 身份仅由服务器数据库严格验证。',
+  vipVerifiedActive: '服务端已验证 VIP 生效中',
+  requestVipBtn: '预约会员计划',
+  retryBtn: '重试',
+  loadingLabel: '加载中...',
+  blockedUsersTitle: '已屏蔽用户',
+  replyPlaceholder: '写下评论...',
+  navChat: '好友与聊天',
+  chatsTab: '会话',
+  friendsListTab: '好友',
+  friendRequestsTab: '好友请求',
+  findPlayersTab: '查找玩家',
+  notificationsLabel: '通知',
+  markAllReadBtn: '全部已读',
+  addFriendBtn: '添加好友',
+  pendingRequestLabel: '等待确认',
+  acceptBtn: '同意',
+  declineBtn: '拒绝',
+  removeFriendBtn: '删除好友',
+  messageFriendBtn: '发消息',
+  searchPlayersPlaceholder: '搜索玩家昵称或用户名...',
+  typeMessagePlaceholder: '给好友发送私信...',
+  sendMessageBtn: '发送',
+  onlineLabel: '在线',
+  offlineLabel: '离线',
+  typingLabel: '正在输入...',
+  statusSent: '已发送',
+  statusDelivered: '已送达',
+  statusRead: '已读',
+  noFriendsYet: '暂无好友，快去搜索玩家吧。',
+  noConversationsYet: '暂无会话，选择好友开始实时聊天。',
+  friendRequestsPrivacyLabel: '好友请求权限',
+  nobodyLabel: '所有人禁止',
+  chatSignInPrompt: '登录后即可添加好友并进行实时私信聊天。',
+  errFriendsOnly: '私信功能仅限已同意的好友之间使用。',
+  errDmDisabled: '该玩家已在隐私设置中关闭私信。',
+  errFriendRequestsDisabled: '该玩家已关闭接收好友请求。',
+  errSpamDetected: '触发防刷屏保护，请勿连续重复发送相同消息。',
+  errRateLimited: '操作过于频繁，请稍后再试。',
+  errContentModeration: '消息包含违规或诈骗风险内容，已被安全系统拦截。',
+  navHomeFull: '首页',
+  navReelsFull: '短视频',
+  navGamesShort: '游戏',
+  navFriendsShort: '好友',
+  navProfileFull: '个人资料',
+  createActionTitle: '创作与分享',
+  createPostOption: '发布新动态',
+  searchEverywherePlaceholder: '搜索游戏或玩家...',
+  originalSoundLabel: '原声',
+  downloadApkShort: '安卓 APK',
 };
 
 const DICTIONARIES: Record<LanguageCode, TranslationStrings> = {
@@ -924,8 +1604,318 @@ const DICTIONARIES: Record<LanguageCode, TranslationStrings> = {
   zh: ZH,
 };
 
-export function getTranslations(lang: LanguageCode): TranslationStrings {
-  return DICTIONARIES[lang] || AR;
+export interface ExtraTranslationStrings {
+  navExplore: string;
+  navMarketplace: string;
+  navCommunity: string;
+  navAiAssistant: string;
+  storiesTitle: string;
+  addStoryBtn: string;
+  storyViewsLabel: string;
+  storyPollVote: string;
+  accountTypePersonal: string;
+  accountTypeBusiness: string;
+  accountTypeChild: string;
+  privateAccountLabel: string;
+  followRequestsTitle: string;
+  specialFollowerBadge: string;
+  vipBadgeNote: string;
+  marketplaceTitle: string;
+  trustedStoreBadge: string;
+  storeDisclaimer: string;
+  xpLevelTitle: string;
+  dailyClaimBtn: string;
+  questsTitle: string;
+  challengesTitle: string;
+  groupsTitle: string;
+  clansTitle: string;
+  tournamentsTitle: string;
+  lfgTitle: string;
+  liveRoomsTitle: string;
+  childLiveBlocked: string;
+  guidesTitle: string;
+  calendarTitle: string;
+  ratingsTitle: string;
+  triviaTitle: string;
+  serverStatusTitle: string;
+  creatorStudioTitle: string;
+  securityCenterTitle: string;
+  spoilerWarningLabel: string;
+  revealSpoilerBtn: string;
+  markSpoilerOption: string;
+  repostBtn: string;
+  saveBtn: string;
+  savedBtn: string;
+  useSoundBtn: string;
+  aiWelcomePrompt: string;
+  aiPlaceholder: string;
+  aiSendBtn: string;
+  translatingLabel: string;
+  errTranslationFailed: string;
+  sameLanguageNotice: string;
+  feedFilterAll: string;
+  feedFilterNews: string;
+  feedFilterCommunity: string;
+  feedFilterVideos: string;
+  changePhotoBtn: string;
+  uploadFromGalleryBtn: string;
+  takePhotoCameraBtn: string;
+  removePhotoBtn: string;
+  avatarPreviewTitle: string;
+  savePhotoBtn: string;
+  cancelPhotoBtn: string;
+  capturePhotoBtn: string;
+  avatarSavedNotice: string;
+  avatarRemovedNotice: string;
+  cameraPermissionDenied: string;
+  errAvatarInvalid: string;
+  friendStoriesTitle: string;
+  storyViewersTitle: string;
+  noStoryViewersYet: string;
+  storyOwnerOnlyNote: string;
+  viewMoreGamesBtn: string;
+  editProfileCta: string;
+  vipPerksTitle: string;
+  safetyProtectionTitle: string;
+  multilangSupportTitle: string;
+  globalCommunityTitle: string;
+}
+
+const EXTRA_AR: ExtraTranslationStrings = {
+  navExplore: 'الاستكشاف والتحديات',
+  navMarketplace: 'سوق الألعاب',
+  navCommunity: 'المجتمعات والبث',
+  navAiAssistant: 'مساعد FICG AI',
+  storiesTitle: 'قصص اللاعبين (24 ساعة)',
+  addStoryBtn: 'إضافة قصة',
+  storyViewsLabel: 'مشاهدة',
+  storyPollVote: 'تصويت',
+  accountTypePersonal: 'حساب شخصي (لاعب)',
+  accountTypeBusiness: 'حساب تجاري (متجر ألعاب)',
+  accountTypeChild: 'حساب طفل / قاصر (محمي)',
+  privateAccountLabel: 'حساب خاص (يتطلب موافقة المتابعة)',
+  followRequestsTitle: 'طلبات المتابعة الخاصة',
+  specialFollowerBadge: 'متابع مميز',
+  vipBadgeNote: 'النجمة الزرقاء تعني اشتراك VIP مدفوع ومُفعّل عبر الخادم (وليست توثيق هوية).',
+  marketplaceTitle: 'سوق ومتاجر الألعاب الموثوقة',
+  trustedStoreBadge: 'متجر موثوق',
+  storeDisclaimer: 'بدون دفع إلكتروني داخل المنصة حالياً · يمنع بيع حسابات الألعاب أو الأدوات المخالفة.',
+  xpLevelTitle: 'المستوى ونقاط XP (تجميلية فقط)',
+  dailyClaimBtn: 'استلام مكافأة اليوم',
+  questsTitle: 'المهام اليومية',
+  challengesTitle: 'التحديات الأسبوعية والمواسم',
+  groupsTitle: 'مجموعات الألعاب',
+  clansTitle: 'الكلانات والفرق',
+  tournamentsTitle: 'البطولات المجتمعية',
+  lfgTitle: 'ابحث عن لاعب (LFG)',
+  liveRoomsTitle: 'الغرف الصوتية والمباشرة',
+  childLiveBlocked: 'الغرف المباشرة والصوتية مقيدة لحماية حسابات الأطفال.',
+  guidesTitle: 'الأدلة والشروحات',
+  calendarTitle: 'تقويم الإصدارات وقائمة الأمنيات',
+  ratingsTitle: 'تقييمات الألعاب (1-10)',
+  triviaTitle: 'تحدي المعلومات اليومي',
+  serverStatusTitle: 'حالة خوادم الألعاب (مصادر رسمية)',
+  creatorStudioTitle: 'استوديو صناع المحتوى والمسودات',
+  securityCenterTitle: 'الأمان والجلسات النشطة',
+  spoilerWarningLabel: 'تحذير حرق أحداث (Spoiler)',
+  revealSpoilerBtn: 'إظهار المحتوى',
+  markSpoilerOption: 'تمييز كحرق أحداث (Spoiler)',
+  repostBtn: 'إعادة نشر',
+  saveBtn: 'حفظ',
+  savedBtn: 'محفوظ',
+  useSoundBtn: 'استخدم الصوت',
+  aiWelcomePrompt: 'اسأل FICG AI عن نصائح الألعاب أو الأخبار الموثوقة في المنصة.',
+  aiPlaceholder: 'اكتب سؤالك لمساعد FICG AI...',
+  aiSendBtn: 'اسأل الذكاء الاصطناعي',
+  translatingLabel: 'جارٍ الترجمة...',
+  errTranslationFailed: 'تعذّر إتمام الترجمة حالياً. يرجى المحاولة لاحقاً.',
+  sameLanguageNotice: 'النص مكتوب بالفعل باللغة المختارة.',
+  feedFilterAll: 'الكل',
+  feedFilterNews: 'أخبار الألعاب',
+  feedFilterCommunity: 'مجتمعي',
+  feedFilterVideos: 'فيديوهات',
+  changePhotoBtn: 'تغيير الصورة',
+  uploadFromGalleryBtn: 'اختيار من المعرض',
+  takePhotoCameraBtn: 'التقاط بالكاميرا',
+  removePhotoBtn: 'حذف الصورة',
+  avatarPreviewTitle: 'معاينة الصورة الشخصية',
+  savePhotoBtn: 'حفظ الصورة',
+  cancelPhotoBtn: 'إلغاء',
+  capturePhotoBtn: 'التقاط',
+  avatarSavedNotice: 'تم حفظ صورتك الشخصية بنجاح.',
+  avatarRemovedNotice: 'تمت إزالة الصورة الشخصية والعودة للصورة الافتراضية.',
+  cameraPermissionDenied: 'تعذّر الوصول إلى الكاميرا. يمكنك اختيار صورة من المعرض بدلاً من ذلك.',
+  errAvatarInvalid: 'يرجى اختيار صورة صالحة بصيغة JPG أو PNG أو WebP وبحجم أقل من 8 MB.',
+  friendStoriesTitle: 'ستوريات الأصدقاء',
+  storyViewersTitle: 'المشاهدون',
+  noStoryViewersYet: 'لا توجد مشاهدات مسجلة بعد.',
+  storyOwnerOnlyNote: 'قائمة المشاهدين خاصة بك وحدك',
+  viewMoreGamesBtn: 'عرض المزيد',
+  editProfileCta: 'تعديل الملف الشخصي',
+  vipPerksTitle: 'مزايا حصرية',
+  safetyProtectionTitle: 'محتوى آمن ومراقب',
+  multilangSupportTitle: 'العربية و8 لغات أخرى',
+  globalCommunityTitle: 'لاعبون من جميع أنحاء العالم',
+};
+
+const EXTRA_EN: ExtraTranslationStrings = {
+  navExplore: 'Explore & Quests',
+  navMarketplace: 'Marketplace',
+  navCommunity: 'Clubs & Live',
+  navAiAssistant: 'FICG AI',
+  storiesTitle: 'Player Stories (24h)',
+  addStoryBtn: 'Add Story',
+  storyViewsLabel: 'views',
+  storyPollVote: 'Vote',
+  accountTypePersonal: 'Personal Gamer Account',
+  accountTypeBusiness: 'Business Store Account',
+  accountTypeChild: 'Child / Minor Account (Protected)',
+  privateAccountLabel: 'Private Account (Approve followers)',
+  followRequestsTitle: 'Follow Requests',
+  specialFollowerBadge: 'Special Follower',
+  vipBadgeNote: 'Blue star indicates server-verified paid VIP membership (not identity verification).',
+  marketplaceTitle: 'Trusted Gaming Marketplace',
+  trustedStoreBadge: 'Trusted Store',
+  storeDisclaimer: 'Online checkout is not active yet. Selling game accounts or cheats is strictly prohibited.',
+  xpLevelTitle: 'XP & Level (Cosmetic rewards only)',
+  dailyClaimBtn: 'Claim Daily Reward',
+  questsTitle: 'Daily Quests',
+  challengesTitle: 'Weekly Challenges & Season',
+  groupsTitle: 'Gaming Groups',
+  clansTitle: 'Clans & Squads',
+  tournamentsTitle: 'Community Tournaments',
+  lfgTitle: 'Find a Player (LFG)',
+  liveRoomsTitle: 'Live & Audio Rooms',
+  childLiveBlocked: 'Live and audio rooms are restricted for child accounts.',
+  guidesTitle: 'Player Guides',
+  calendarTitle: 'Release Calendar & Wishlist',
+  ratingsTitle: 'Game Ratings (1-10)',
+  triviaTitle: 'Daily Gaming Trivia',
+  serverStatusTitle: 'Server Status (Official Sources)',
+  creatorStudioTitle: 'Creator Studio & Drafts',
+  securityCenterTitle: 'Security & Active Sessions',
+  spoilerWarningLabel: 'Spoiler Warning',
+  revealSpoilerBtn: 'Reveal Content',
+  markSpoilerOption: 'Mark as Spoiler',
+  repostBtn: 'Repost',
+  saveBtn: 'Save',
+  savedBtn: 'Saved',
+  useSoundBtn: 'Use Sound',
+  aiWelcomePrompt: 'Ask FICG AI for game tips or verified news summaries.',
+  aiPlaceholder: 'Ask FICG AI...',
+  aiSendBtn: 'Ask AI',
+  translatingLabel: 'Translating...',
+  errTranslationFailed: 'Translation is unavailable right now. Please try again later.',
+  sameLanguageNotice: 'This text is already in your selected language.',
+  feedFilterAll: 'All',
+  feedFilterNews: 'Game News',
+  feedFilterCommunity: 'Community',
+  feedFilterVideos: 'Videos',
+  changePhotoBtn: 'Change Photo',
+  uploadFromGalleryBtn: 'Choose from Gallery',
+  takePhotoCameraBtn: 'Take Photo',
+  removePhotoBtn: 'Remove Photo',
+  avatarPreviewTitle: 'Profile Photo Preview',
+  savePhotoBtn: 'Save Photo',
+  cancelPhotoBtn: 'Cancel',
+  capturePhotoBtn: 'Capture',
+  avatarSavedNotice: 'Profile photo updated successfully.',
+  avatarRemovedNotice: 'Profile photo removed and reverted to default avatar.',
+  cameraPermissionDenied: 'Camera access was denied. You can choose an image from your gallery instead.',
+  errAvatarInvalid: 'Please select a valid JPG, PNG, or WebP image under 8 MB.',
+  friendStoriesTitle: 'Friends Stories',
+  storyViewersTitle: 'Viewers',
+  noStoryViewersYet: 'No views recorded yet.',
+  storyOwnerOnlyNote: 'Viewers list is visible only to you',
+  viewMoreGamesBtn: 'View More',
+  editProfileCta: 'Edit Profile',
+  vipPerksTitle: 'Exclusive Perks',
+  safetyProtectionTitle: 'Safe & Protected Content',
+  multilangSupportTitle: 'Arabic + 8 Languages',
+  globalCommunityTitle: 'Gamers Worldwide',
+};
+
+const EXTRA_FR: ExtraTranslationStrings = {
+  navExplore: 'Explorer & Quêtes',
+  navMarketplace: 'Boutiques',
+  navCommunity: 'Clubs & Live',
+  navAiAssistant: 'FICG AI',
+  storiesTitle: 'Stories des joueurs (24h)',
+  addStoryBtn: 'Ajouter',
+  storyViewsLabel: 'vues',
+  storyPollVote: 'Voter',
+  accountTypePersonal: 'Compte Personnel (Joueur)',
+  accountTypeBusiness: 'Compte Professionnel (Boutique)',
+  accountTypeChild: 'Compte Enfant / Mineur (Protégé)',
+  privateAccountLabel: 'Compte privé (Validation requise)',
+  followRequestsTitle: 'Demandes d’abonnement',
+  specialFollowerBadge: 'Abonné Spécial',
+  vipBadgeNote: 'L’étoile bleue indique un abonnement VIP payant vérifié par le serveur.',
+  marketplaceTitle: 'Boutiques Gaming Vérifiées',
+  trustedStoreBadge: 'Boutique Fiable',
+  storeDisclaimer: 'Paiement en ligne non activé. Vente de comptes ou logiciels de triche interdite.',
+  xpLevelTitle: 'XP & Niveau (Récompenses cosmétiques)',
+  dailyClaimBtn: 'Récompense du jour',
+  questsTitle: 'Quêtes quotidiennes',
+  challengesTitle: 'Défis hebdomadaires & Saison',
+  groupsTitle: 'Groupes Gaming',
+  clansTitle: 'Clans & Équipes',
+  tournamentsTitle: 'Tournois communautaires',
+  lfgTitle: 'Trouver un joueur (LFG)',
+  liveRoomsTitle: 'Salons Audio & Live',
+  childLiveBlocked: 'Les salons audio et live sont bloqués pour les comptes enfants.',
+  guidesTitle: 'Guides & Astuces',
+  calendarTitle: 'Calendrier & Liste de souhaits',
+  ratingsTitle: 'Notes des jeux (1-10)',
+  triviaTitle: 'Quiz Quotidien',
+  serverStatusTitle: 'Statut des serveurs (Officiel)',
+  creatorStudioTitle: 'Studio Créateur & Brouillons',
+  securityCenterTitle: 'Sécurité & Sessions actives',
+  spoilerWarningLabel: 'Avertissement Spoiler',
+  revealSpoilerBtn: 'Afficher le contenu',
+  markSpoilerOption: 'Marquer comme Spoiler',
+  repostBtn: 'Republier',
+  saveBtn: 'Enregistrer',
+  savedBtn: 'Enregistré',
+  useSoundBtn: 'Utiliser ce son',
+  aiWelcomePrompt: 'Demandez à FICG AI des astuces ou un résumé d’actualités vérifiées.',
+  aiPlaceholder: 'Posez votre question à FICG AI...',
+  aiSendBtn: 'Demander',
+  translatingLabel: 'Traduction...',
+  errTranslationFailed: 'La traduction a échoué pour le moment. Veuillez réessayer.',
+  sameLanguageNotice: 'Ce texte est déjà dans la langue sélectionnée.',
+  feedFilterAll: 'Tout',
+  feedFilterNews: 'Actualités',
+  feedFilterCommunity: 'Communauté',
+  feedFilterVideos: 'Vidéos',
+  changePhotoBtn: 'Changer la photo',
+  uploadFromGalleryBtn: 'Choisir dans la galerie',
+  takePhotoCameraBtn: 'Prendre une photo',
+  removePhotoBtn: 'Supprimer la photo',
+  avatarPreviewTitle: 'Aperçu de la photo',
+  savePhotoBtn: 'Enregistrer',
+  cancelPhotoBtn: 'Annuler',
+  capturePhotoBtn: 'Capturer',
+  avatarSavedNotice: 'Photo de profil enregistrée.',
+  avatarRemovedNotice: 'Photo supprimée.',
+  cameraPermissionDenied: 'Accès caméra refusé. Choisissez une image depuis la galerie.',
+  errAvatarInvalid: 'Veuillez choisir une image JPG, PNG ou WebP de moins de 8 Mo.',
+  friendStoriesTitle: 'Stories des amis',
+  storyViewersTitle: 'Vues',
+  noStoryViewersYet: 'Aucune vue enregistrée.',
+  storyOwnerOnlyNote: 'Liste visible uniquement par vous',
+  viewMoreGamesBtn: 'Voir plus',
+  editProfileCta: 'Modifier le profil',
+  vipPerksTitle: 'Avantages exclusifs',
+  safetyProtectionTitle: 'Contenu protégé',
+  multilangSupportTitle: 'Arabe et 8 langues',
+  globalCommunityTitle: 'Joueurs du monde entier',
+};
+
+export function getTranslations(lang: LanguageCode): TranslationStrings & ExtraTranslationStrings {
+  const base = DICTIONARIES[lang] || AR;
+  const extra = lang === 'ar' ? EXTRA_AR : lang === 'fr' ? EXTRA_FR : EXTRA_EN;
+  return {...base, ...extra};
 }
 
 export function getLanguageDir(lang: LanguageCode): 'rtl' | 'ltr' {
@@ -954,6 +1944,43 @@ export function translateErrorCode(
       return t.errServerSaveFailed;
     case 'ERR_POST_LENGTH':
       return t.errPostLength;
+    case 'ERR_FRIENDS_ONLY':
+      return t.errFriendsOnly;
+    case 'ERR_DM_DISABLED':
+      return t.errDmDisabled;
+    case 'ERR_FRIEND_REQUESTS_DISABLED':
+      return t.errFriendRequestsDisabled;
+    case 'ERR_SPAM_DETECTED':
+      return t.errSpamDetected;
+    case 'ERR_RATE_LIMITED':
+      return t.errRateLimited;
+    case 'ERR_CONTENT_MODERATION':
+      return t.errContentModeration;
+    case 'ERR_AGE_REQUIRED':
+      return lang === 'ar'
+        ? 'يرجى إدخال سنة الميلاد أو العمر للتحقق من حماية القُصّر.'
+        : 'Please enter your birth year or age for safety verification.';
+    case 'ERR_INVALID_AGE':
+      return lang === 'ar'
+        ? 'سنة الميلاد أو العمر المدخل غير صالح.'
+        : 'Invalid birth year or age.';
+    case 'ERR_SESSION_REVOKED':
+      return lang === 'ar'
+        ? 'تم إنهاء الجلسة. يرجى تسجيل الدخول مجدداً.'
+        : 'Session expired or revoked. Please sign in again.';
+    case 'ERR_TRANSLATION_FAILED':
+    case 'ERR_TRANSLATION_UNAVAILABLE':
+    case 'ERR_UNSUPPORTED_LANGUAGE':
+    case 'ERR_TRANSLATION_INVALID_TEXT':
+      return t.errTranslationFailed;
+    case 'ERR_UNSUPPORTED_IMAGE_FORMAT':
+    case 'ERR_INVALID_IMAGE':
+    case 'ERR_IMAGE_TOO_LARGE':
+    case 'UNSUPPORTED_AVATAR_TYPE':
+    case 'EMPTY_MEDIA_FILE':
+    case 'IMAGE_TOO_LARGE':
+    case 'INVALID_MEDIA_SIGNATURE':
+      return t.errAvatarInvalid;
     default:
       if (!codeOrMessage) return t.errGeneric;
       if (lang !== 'ar' && /[\u0600-\u06FF]/.test(codeOrMessage)) {
