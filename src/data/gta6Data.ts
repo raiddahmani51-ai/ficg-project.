@@ -173,6 +173,7 @@ export const TIMELINE_EVENTS: TimelineEvent[] = [
 // ==========================================
 // HERO MEDIA
 // ==========================================
+export const DOSSIER_ITEMS: DossierItem[] = [];
 
 export const HERO_MEDIA = {
   image: PLACEHOLDER_IMAGE,
