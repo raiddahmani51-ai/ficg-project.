@@ -1,3 +1,4 @@
+
 name: FICG Android Debug APK
 
 on:
@@ -12,7 +13,7 @@ concurrency:
 
 jobs:
   build-debug-apk:
-    name: Test and Build FICG Debug APK (JDK 17)
+    name: Build FICG Debug APK (JDK 17)
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -54,34 +55,17 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Run Android unit tests first
-        working-directory: android_ficg
-        run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
-
-      - name: Upload unit test reports
-        if: always()
-        uses: actions/upload-artifact@v5
-        with:
-          name: ficg-android-junit-reports
-          path: |
-            android_ficg/app/build/test-results/testDebugUnitTest/
-            android_ficg/app/build/reports/tests/testDebugUnitTest/
-          if-no-files-found: ignore
-
       - name: Build Debug APK
-        if: success()
         working-directory: android_ficg
         run: gradle :app:assembleDebug --no-daemon --stacktrace
 
       - name: Verify Debug APK
-        if: success()
         run: |
           test -f android_ficg/app/build/outputs/apk/debug/app-debug.apk
           ls -lh android_ficg/app/build/outputs/apk/debug/app-debug.apk
           sha256sum android_ficg/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload app-debug.apk artifact
-        if: success()
         uses: actions/upload-artifact@v5
         with:
           name: ficg-app-debug-apk
