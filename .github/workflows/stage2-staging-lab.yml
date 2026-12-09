@@ -1,3 +1,4 @@
+
 name: Stage 2 Staging Lab (Neon + Supabase)
 
 on:
@@ -11,6 +12,11 @@ jobs:
     name: Run Isolated Neon Schema & Supabase Storage Lab
     runs-on: ubuntu-latest
     timeout-minutes: 10
+
+    env:
+      STAGE2_NEON_DATABASE_URL: ${{ secrets.STAGE2_NEON_DATABASE_URL }}
+      STAGE2_SUPABASE_URL: ${{ secrets.STAGE2_SUPABASE_URL }}
+      STAGE2_SUPABASE_SERVICE_KEY: ${{ secrets.STAGE2_SUPABASE_SERVICE_KEY }}
 
     steps:
       - name: Checkout repository
@@ -29,11 +35,8 @@ jobs:
         run: node --test tests/migration_lab_stage2.test.mjs
 
       - name: Run live Stage 2 synthetic check (when staging secrets are configured)
-        if: ${{ secrets.STAGE2_NEON_DATABASE_URL != '' || (secrets.STAGE2_SUPABASE_URL != '' && secrets.STAGE2_SUPABASE_SERVICE_KEY != '') }}
+        if: ${{ env.STAGE2_NEON_DATABASE_URL != '' || (env.STAGE2_SUPABASE_URL != '' && env.STAGE2_SUPABASE_SERVICE_KEY != '') }}
         env:
           STAGE2_ALLOW_LIVE: '1'
-          STAGE2_NEON_DATABASE_URL: ${{ secrets.STAGE2_NEON_DATABASE_URL }}
-          STAGE2_SUPABASE_URL: ${{ secrets.STAGE2_SUPABASE_URL }}
           STAGE2_SUPABASE_BUCKET: ${{ secrets.STAGE2_SUPABASE_BUCKET }}
-          STAGE2_SUPABASE_SERVICE_KEY: ${{ secrets.STAGE2_SUPABASE_SERVICE_KEY }}
         run: ./node_modules/.bin/tsx migration_lab/run_stage2_lab.ts
