@@ -34,8 +34,20 @@ jobs:
       - name: Run local isolated Stage 2 unit checks
         run: node --test tests/migration_lab_stage2.test.mjs
 
-      - name: Run live Stage 2 synthetic check (when staging secrets are configured)
-        if: ${{ env.STAGE2_NEON_DATABASE_URL != '' || (env.STAGE2_SUPABASE_URL != '' && env.STAGE2_SUPABASE_SERVICE_KEY != '') }}
+      - name: Check staging secrets
+        id: staging
+        shell: bash
+        run: |
+          if [[ -n "$STAGE2_NEON_DATABASE_URL" ]] || \
+             { [[ -n "$STAGE2_SUPABASE_URL" ]] && [[ -n "$STAGE2_SUPABASE_SERVICE_KEY" ]]; }; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Staging secrets are not configured. Skipping live check."
+          fi
+
+      - name: Run live Stage 2 synthetic check
+        if: steps.staging.outputs.enabled == 'true'
         env:
           STAGE2_ALLOW_LIVE: '1'
           STAGE2_SUPABASE_BUCKET: ${{ secrets.STAGE2_SUPABASE_BUCKET }}
