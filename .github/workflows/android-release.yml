@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   build-release:
-    name: Build and verify signed APK
+    name: Build and verify FICG APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -26,15 +26,10 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK components
+      - name: Install Android SDK
         run: |
           sdkmanager "platforms;android-35" "build-tools;34.0.0"
           yes | sdkmanager --licenses
-
-      - name: Set up Gradle 8.9
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.9"
 
       - name: Prepare signing files
         env:
@@ -64,31 +59,14 @@ jobs:
             -storepass "$KEYSTORE_PASSWORD" \
             -alias "$KEY_ALIAS"
 
-      - name: Compile Release Kotlin
+      - name: Build and test Release APK
         working-directory: android_ficg
-        run: gradle :app:compileReleaseKotlin
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:testReleaseUnitTest
+          ./gradlew --no-daemon :app:assembleRelease
 
-      - name: Run Release unit tests
-        working-directory: android_ficg
-        run: gradle :app:testReleaseUnitTest
-
-      - name: Build Release dex
-        working-directory: android_ficg
-        run: gradle :app:dexBuilderRelease
-
-      - name: Merge external dex
-        working-directory: android_ficg
-        run: gradle :app:mergeExtDexRelease
-
-      - name: Run Release lint checks
-        working-directory: android_ficg
-        run: gradle :app:lintVitalRelease
-
-      - name: Assemble signed Release APK
-        working-directory: android_ficg
-        run: gradle :app:assembleRelease
-
-      - name: Verify APK and collect details
+      - name: Verify APK
         shell: bash
         run: |
           set -euo pipefail
@@ -96,9 +74,10 @@ jobs:
           APK="android_ficg/app/build/outputs/apk/release/app-release.apk"
           test -f "$APK"
 
-          BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
-          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
-          "$BUILD_TOOLS/aapt" dump badging "$APK" > apk-badging.txt
+          TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+
+          "$TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          "$TOOLS/aapt" dump badging "$APK" > apk-badging.txt
 
           grep -q "package: name='com.faceintel.ficg'" apk-badging.txt
           grep -q "versionCode='5'" apk-badging.txt
@@ -108,28 +87,19 @@ jobs:
           cp "$APK" release-output/FICG-Android-3.0.0.apk
 
           sha256sum release-output/FICG-Android-3.0.0.apk \
-            | tee release-output/SHA256.txt
+            > release-output/SHA256.txt
+
           ls -lh release-output/FICG-Android-3.0.0.apk \
-            | tee release-output/APK-size.txt
+            > release-output/APK-size.txt
+
           cp apk-badging.txt release-output/
 
-      - name: Upload APK artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ficg-android-3.0.0-release-apk
           path: release-output/
           if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload build reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ficg-android-3.0.0-build-reports
-          path: |
-            android_ficg/app/build/reports/
-            android_ficg/app/build/test-results/
-          if-no-files-found: ignore
           retention-days: 14
 
       - name: Remove temporary signing files
