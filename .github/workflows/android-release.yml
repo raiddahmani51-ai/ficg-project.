@@ -7,103 +7,133 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build-release:
-    name: Build and verify FICG APK
+  build-release-apk:
+    name: Test, Build & Sign FICG Release APK 3.0.0 (JDK 17)
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: 'false'
+          packages: ''
 
-      - name: Install Android SDK
-        run: |
-          sdkmanager "platforms;android-35" "build-tools;34.0.0"
-          yes | sdkmanager --licenses
-
-      - name: Prepare signing files
-        env:
-          KEYSTORE_BASE64: ${{ secrets.FICG_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.FICG_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.FICG_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.FICG_KEY_PASSWORD }}
-        run: |
-          set -e
-          test -n "$KEYSTORE_BASE64"
-          test -n "$KEYSTORE_PASSWORD"
-          test -n "$KEY_ALIAS"
-          test -n "$KEY_PASSWORD"
-
-          cd android_ficg/app
-          echo "$KEYSTORE_BASE64" | base64 --decode > ficg-release.jks
-
-          cat > keystore.properties <<EOF
-          storeFile=ficg-release.jks
-          storePassword=$KEYSTORE_PASSWORD
-          keyAlias=$KEY_ALIAS
-          keyPassword=$KEY_PASSWORD
-          storeType=PKCS12
-          EOF
-
-          keytool -list -keystore ficg-release.jks \
-            -storepass "$KEYSTORE_PASSWORD" \
-            -alias "$KEY_ALIAS"
-
-      - name: Build and test Release APK
-        working-directory: android_ficg
-        run: |
-          chmod +x gradlew
-          ./gradlew --no-daemon :app:testReleaseUnitTest
-          ./gradlew --no-daemon :app:assembleRelease
-
-      - name: Verify APK
+      - name: Accept Android SDK licenses and install SDK 35 & Build Tools 34.0.0
         shell: bash
         run: |
-          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$SDK_ROOT"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          mkdir -p "$SDK_ROOT/licenses"
+          set +o pipefail
+          yes | sdkmanager --sdk_root="$SDK_ROOT" --licenses > /dev/null
+          SDKMGR_STATUS=${PIPESTATUS[1]}
+          set -o pipefail
+          test "$SDKMGR_STATUS" -eq 0
+          sdkmanager --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-35" "build-tools;34.0.0"
 
-          APK="android_ficg/app/build/outputs/apk/release/app-release.apk"
-          test -f "$APK"
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.9'
 
-          TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+      - name: Validate signing secrets and materialize temporary keystore
+        shell: bash
+        env:
+          FICG_KEYSTORE_BASE64: ${{ secrets.FICG_KEYSTORE_BASE64 }}
+          FICG_KEYSTORE_PASSWORD: ${{ secrets.FICG_KEYSTORE_PASSWORD }}
+          FICG_KEY_ALIAS: ${{ secrets.FICG_KEY_ALIAS }}
+          FICG_KEY_PASSWORD: ${{ secrets.FICG_KEY_PASSWORD }}
+        run: |
+          if [ -z "$FICG_KEYSTORE_BASE64" ] || [ -z "$FICG_KEYSTORE_PASSWORD" ] || [ -z "$FICG_KEY_ALIAS" ] || [ -z "$FICG_KEY_PASSWORD" ]; then
+            echo "::error::Missing required GitHub Secrets"
+            exit 1
+          fi
+          printf '%s' "$FICG_KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > android_ficg/app/ficg-release.jks
+          chmod 600 android_ficg/app/ficg-release.jks
+          printf 'storeFile=ficg-release.jks\nstoreType=PKCS12\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$FICG_KEYSTORE_PASSWORD" "$FICG_KEY_ALIAS" "$FICG_KEY_PASSWORD" > android_ficg/keystore.properties
+          chmod 600 android_ficg/keystore.properties
+          keytool -list -storetype PKCS12 -keystore android_ficg/app/ficg-release.jks -storepass "$FICG_KEYSTORE_PASSWORD" -alias "$FICG_KEY_ALIAS" >/dev/null
+          echo "PKCS12 keystore & alias verified cleanly."
 
-          "$TOOLS/apksigner" verify --verbose --print-certs "$APK"
-          "$TOOLS/aapt" dump badging "$APK" > apk-badging.txt
+      - name: Stage 1 - Compile Release Kotlin
+        working-directory: android_ficg
+        run: gradle :app:compileReleaseKotlin --no-daemon --max-workers=1 --stacktrace
 
-          grep -q "package: name='com.faceintel.ficg'" apk-badging.txt
-          grep -q "versionCode='5'" apk-badging.txt
-          grep -q "versionName='3.0.0'" apk-badging.txt
+      - name: Stage 2 - Run Release Unit Tests
+        working-directory: android_ficg
+        run: gradle :app:testReleaseUnitTest --no-daemon --max-workers=1 --stacktrace
 
-          mkdir -p release-output
-          cp "$APK" release-output/FICG-Android-3.0.0.apk
+      - name: Stage 3 - Run dexBuilderRelease
+        working-directory: android_ficg
+        run: gradle :app:dexBuilderRelease --no-daemon --max-workers=1 --stacktrace
 
-          sha256sum release-output/FICG-Android-3.0.0.apk \
-            > release-output/SHA256.txt
+      - name: Stage 4 - Run mergeExtDexRelease
+        working-directory: android_ficg
+        run: gradle :app:mergeExtDexRelease --no-daemon --max-workers=1 --stacktrace
 
-          ls -lh release-output/FICG-Android-3.0.0.apk \
-            > release-output/APK-size.txt
+      - name: Stage 5 - Run lintVitalRelease
+        working-directory: android_ficg
+        run: gradle :app:lintVitalRelease --no-daemon --max-workers=1 --stacktrace
 
-          cp apk-badging.txt release-output/
+      - name: Stage 6 - Assemble Signed Release APK
+        working-directory: android_ficg
+        run: gradle :app:assembleRelease --no-daemon --max-workers=1 --stacktrace
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - name: Stage 7 - Verify Release APK signature & metadata
+        shell: bash
+        run: |
+          APK_SRC="android_ficg/app/build/outputs/apk/release/app-release.apk"
+          APK_OUT="android_ficg/app/build/outputs/apk/release/FICG-Android-3.0.0.apk"
+          test -f "$APK_SRC"
+          cp "$APK_SRC" "$APK_OUT"
+          "$ANDROID_SDK_ROOT/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK_OUT"
+          BADGING="$("$ANDROID_SDK_ROOT/build-tools/34.0.0/aapt2" dump badging "$APK_OUT" | grep -E "^package:")"
+          echo "$BADGING"
+          echo "$BADGING" | grep -q "name='com.faceintel.ficg'"
+          echo "$BADGING" | grep -q "versionCode='5'"
+          echo "$BADGING" | grep -q "versionName='3.0.0'"
+          ls -lh "$APK_OUT"
+          sha256sum "$APK_OUT"
+
+      - name: Upload unit test & lint reports
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: ficg-android-release-reports
+          path: |
+            android_ficg/app/build/test-results/testReleaseUnitTest/
+            android_ficg/app/build/reports/
+          if-no-files-found: ignore
+
+      - name: Upload signed FICG APK artifact
+        if: success()
+        uses: actions/upload-artifact@v5
         with:
           name: ficg-android-3.0.0-release-apk
-          path: release-output/
+          path: android_ficg/app/build/outputs/apk/release/FICG-Android-3.0.0.apk
           if-no-files-found: error
-          retention-days: 14
 
-      - name: Remove temporary signing files
+      - name: Clean up temporary keystore & properties
         if: always()
+        shell: bash
         run: |
-          rm -f android_ficg/app/ficg-release.jks
-          rm -f android_ficg/app/keystore.properties
+          rm -f android_ficg/app/ficg-release.jks android_ficg/keystore.properties
