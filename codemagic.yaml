@@ -1,3 +1,4 @@
+
 workflows:
   ficg-android:
     name: FICG Android APK
@@ -8,11 +9,16 @@ workflows:
       java: 17
 
     scripts:
-      - name: Build FICG Debug APK
+      - name: Locate Gradle and build APK
         script: |
-          cd android_ficg
-          chmod +x gradlew
+          GRADLEW=$(find . -type f -name gradlew -print -quit)
+          if [ -z "$GRADLEW" ]; then
+            echo "ERROR: gradlew not found in repository"
+            exit 1
+          fi
+          chmod +x "$GRADLEW"
+          cd "$(dirname "$GRADLEW")"
           ./gradlew :app:assembleDebug
 
     artifacts:
-      - android_ficg/app/build/outputs/apk/debug/*.apk
+      - "**/build/outputs/apk/debug/*.apk"
