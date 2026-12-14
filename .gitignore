@@ -26,7 +26,7 @@ keystore.properties
 
 # SQLite Database, Backups & Runtime Data
 backups/
-data/
+# data/
 data/*.db
 data/*.db-shm
 data/*.db-wal
@@ -51,4 +51,6 @@ data/releases/*
 
 # OS Junk
 .DS_Store
-Thumbs.db
+Thumbs.db+
+0
+
