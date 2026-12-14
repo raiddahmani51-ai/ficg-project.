@@ -158,7 +158,11 @@ fun FicgRootApp() {
     fun syncAll(forceBundle: Boolean = false) {
         coroutine.launch {
             isOnline = checkNetworkAvailable(context)
-            if (!isOnline) return@launch
+            if (!isOnline) {
+                feedLoading = false
+                feedError = translateErrorCode("ERR_NO_INTERNET", language)
+                return@launch
+            }
             feedLoading = true
             feedError = ""
 
@@ -173,6 +177,15 @@ fun FicgRootApp() {
                         chatUnreadCount = n.unreadMessages + n.pendingFriendRequests
                     }
                 } else {
+                    user = null
+                    notificationsList = emptyList()
+                    unreadNotifCount = 0
+                    chatUnreadCount = 0
+                }
+            }.onFailure { err ->
+                if (err is ApiException && err.errorCode == "ERR_INVALID_LOGIN") {
+                    runCatching { store.setSessionToken(null) }
+                    user = null
                     notificationsList = emptyList()
                     unreadNotifCount = 0
                     chatUnreadCount = 0

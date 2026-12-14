@@ -85,7 +85,7 @@ private class FailingCryptoProvider : TokenCryptoProvider {
 }
 
 class SecureTokenStoreSecurityTest {
-    private val prodDefault = "https://ficg-backend.onrender.com"
+    private val prodDefault = "https://ficg-project.onrender.com"
 
     @Test
     fun storesEncryptedTokenAndDecryptsRoundTrip() {
@@ -144,9 +144,9 @@ class SecureTokenStoreSecurityTest {
         assertEquals(prodDefault, store.getServerBaseUrl())
 
         val badUrls = listOf(
-            "http://ficg-backend.onrender.com",
-            "https://ficg-backend.onrender.com:8443",
-            "https://ficg-backend.onrender.com/custom-path",
+            "http://ficg-project.onrender.com",
+            "https://ficg-project.onrender.com:8443",
+            "https://ficg-project.onrender.com/custom-path",
             "https://api.faceintel-gaming.com/",
             "https://evil-attacker.example.com",
             "http://10.0.2.2:3000",
@@ -155,7 +155,7 @@ class SecureTokenStoreSecurityTest {
             "https://127.0.0.1:3000",
             "https://192.168.1.50:3000",
             "https://ais-dev-example.run.app",
-            "https://user:pass@ficg-backend.onrender.com"
+            "https://user:pass@ficg-project.onrender.com"
         )
         for (bad in badUrls) {
             assertThrows("Expected rejection for $bad", IllegalArgumentException::class.java) {
@@ -167,7 +167,7 @@ class SecureTokenStoreSecurityTest {
             assertNull(storage.getString("server_base_url"))
         }
 
-        store.setServerBaseUrl("https://ficg-backend.onrender.com/api/health")
+        store.setServerBaseUrl("https://ficg-project.onrender.com/api/health")
         assertEquals(prodDefault, store.getServerBaseUrl())
     }
 
@@ -193,8 +193,8 @@ class SecureTokenStoreSecurityTest {
             "https://169.254.169.254",
             "https://172.16.0.1",
             "https://0.0.0.0",
-            "//ficg-backend.onrender.com",
-            "ftp://ficg-backend.onrender.com"
+            "//ficg-project.onrender.com",
+            "ftp://ficg-project.onrender.com"
         )
 
         for (bad in bypassUrls) {

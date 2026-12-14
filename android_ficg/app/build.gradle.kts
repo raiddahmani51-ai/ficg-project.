@@ -22,13 +22,13 @@ android {
         applicationId = "com.faceintel.ficg"
         minSdk = 24
         targetSdk = 35
-        versionCode = 4
-        versionName = "2.2.0"
+        versionCode = 5
+        versionName = "3.0.0"
 
         buildConfigField(
             "String",
             "DEFAULT_BASE_URL",
-            "\"https://ficg-backend.onrender.com\""
+            "\"https://ficg-project.onrender.com\""
         )
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -44,6 +44,7 @@ android {
                 storePassword = keystoreProperties.getProperty("storePassword")
                 keyAlias = keystoreProperties.getProperty("keyAlias")
                 keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeType = keystoreProperties.getProperty("storeType", "PKCS12")
             }
         }
     }

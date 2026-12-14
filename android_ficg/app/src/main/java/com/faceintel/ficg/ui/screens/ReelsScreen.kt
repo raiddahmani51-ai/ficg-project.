@@ -566,11 +566,14 @@ fun ReelsScreen(
                         enabled = !uploading && uploadTitle.trim().length >= 3,
                         onClick = {
                             coroutine.launch {
-                                runCatching {
+                                uploadError = ""
+                                try {
                                     api.saveDraft("video", uploadTitle.trim(), uploadCaption.trim(), uploadGameId)
-                                }.onSuccess {
                                     showUploadDialog = false
                                     actionNotice = extra.saveDraftBtn
+                                } catch (e: Exception) {
+                                    val code = if (e is ApiException) e.errorCode else (e.message ?: "")
+                                    uploadError = translateErrorCode(code, language)
                                 }
                             }
                         }
@@ -598,7 +601,7 @@ fun ReelsScreen(
                                         uploadError = s.errVideoTooLarge
                                     } else {
                                         val mime = context.contentResolver.getType(uri) ?: "video/mp4"
-                                        val uploaded = api.uploadMediaBinary(mime, bytes) { pct ->
+                                        val uploaded = api.uploadMediaBinary(mime, bytes) { pct: Int ->
                                             uploadProgress = pct
                                         }
                                         api.createVideo(
