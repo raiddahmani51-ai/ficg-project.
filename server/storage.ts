@@ -73,6 +73,12 @@ export function getMediaStorageInfo() {
 
   return {
     provider,
+    configCheck: {
+      accessKeyId: Boolean(process.env.AWS_ACCESS_KEY_ID?.trim()),
+      secretAccessKey: Boolean(process.env.AWS_SECRET_ACCESS_KEY?.trim()),
+      endpoint: Boolean(process.env.AWS_ENDPOINT_URL_S3?.trim()),
+      region: Boolean(process.env.AWS_REGION?.trim()),
+    },
     persistentConfigured: provider !== 'local',
     maxImageBytes: MAX_IMAGE_BYTES,
     maxVideoBytes: MAX_VIDEO_BYTES,
