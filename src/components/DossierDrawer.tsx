@@ -80,16 +80,16 @@ export function DossierDrawer({
               {item.title}
             </h2>
             <div className="flex flex-wrap items-center gap-2 text-xs text-[#9CA3AF]">
-              <span>المصدر: {item.source}</span>
+              {item.source && <span>المصدر: {item.source}</span>}
               <span aria-hidden="true">·</span>
-              <span>{item.readTime}</span>
+              {item.readTime && <span>{item.readTime}</span>}
             </div>
           </header>
 
           <MediaFrame
             src={item.image}
             alt={item.title}
-            caption={item.imageCaption}
+            caption={item.imageCaption || item.title}
             className="rounded-xl"
             imgClassName="aspect-video"
           />
@@ -113,7 +113,7 @@ export function DossierDrawer({
           </div>
 
           <div className="space-y-4 max-w-prose">
-            {item.fullContent.map((paragraph, index) => (
+            {(item.fullContent?.length ? item.fullContent : [item.summary]).map((paragraph, index) => (
               <p
                 key={index}
                 className="text-[15px] leading-[1.85] text-[#D1D5DB]"

@@ -1,7 +1,44 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import {Files} from 'files-sdk';
+import {neon} from 'files-sdk/neon';
 import {uploadsDir} from './db.ts';
+
+function hasNeonStorageConfig(): boolean {
+  return Boolean(
+    process.env.AWS_ACCESS_KEY_ID?.trim() &&
+    process.env.AWS_SECRET_ACCESS_KEY?.trim() &&
+    process.env.AWS_ENDPOINT_URL_S3?.trim() &&
+    process.env.AWS_REGION?.trim()
+  );
+}
+
+let neonFiles: Files | null = null;
+
+function getNeonFiles(): Files | null {
+  if (!hasNeonStorageConfig()) return null;
+  if (!neonFiles) {
+    neonFiles = new Files({
+      adapter: neon({bucket: process.env.NEON_STORAGE_BUCKET || 'ficg-media'}),
+    });
+  }
+  return neonFiles;
+}
+
+export async function getUploadedMedia(filename: string): Promise<{buffer: Buffer; mimeType: string} | null> {
+  const files = getNeonFiles();
+  if (!files) return null;
+
+  const key = 'uploads/' + filename;
+  if (!await files.exists(key)) return null;
+
+  const file = await files.download(key);
+  return {
+    buffer: Buffer.from(await file.arrayBuffer()),
+    mimeType: file.contentType || 'application/octet-stream',
+  };
+}
 
 export interface MediaUploadResult {
   url: string;
@@ -25,9 +62,10 @@ export const ALLOWED_MEDIA_EXT: Record<string, {ext: string; type: 'image' | 'vi
 };
 
 export function getMediaStorageInfo() {
+  const neonConfigured = hasNeonStorageConfig();
   const objectStorageBase = (process.env.MEDIA_OBJECT_UPLOAD_URL || '').trim();
   const persistentDiskPath = (process.env.PERSISTENT_DATA_DIR || process.env.DATA_DIR || '').trim();
-  const provider: 'object-storage' | 'persistent-disk' | 'local' = objectStorageBase
+  const provider: 'object-storage' | 'persistent-disk' | 'local' = neonConfigured || objectStorageBase
     ? 'object-storage'
     : persistentDiskPath
       ? 'persistent-disk'
@@ -104,6 +142,18 @@ export async function saveUploadedMedia(
 
   const info = getMediaStorageInfo();
   const filename = `${crypto.randomUUID()}.${meta.ext}`;
+
+  const neonStorage = getNeonFiles();
+  if (neonStorage) {
+    await neonStorage.upload(`uploads/${filename}`, buffer, {contentType: mimeType});
+    return {
+      url: `/uploads/${filename}`,
+      mediaType: meta.type,
+      storageProvider: 'object-storage',
+      fileSizeBytes: buffer.length,
+      mimeType,
+    };
+  }
 
   // Optional external object storage webhook/REST PUT integration when configured in production env
   const objectUploadUrl = (process.env.MEDIA_OBJECT_UPLOAD_URL || '').trim();

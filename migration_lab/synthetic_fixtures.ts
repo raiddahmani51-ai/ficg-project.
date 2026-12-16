@@ -6,7 +6,8 @@ import {extractSchemaFromDbTs} from './pg_schema.ts';
 
 export function assertIsolatedTmpPath(targetPath: string): string {
   const resolved = path.resolve(targetPath);
-  if (!resolved.startsWith('/tmp/') && resolved !== '/tmp') {
+  const roots = ['/tmp', process.env.TMPDIR].filter(Boolean).map(root => path.resolve(root));
+  if (!roots.some(root => resolved === root || resolved.startsWith(root + path.sep))) {
     throw new Error(`Refusing non-/tmp path in Stage 1 lab: ${resolved}`);
   }
   return resolved;

@@ -15,7 +15,7 @@ import {
   uploadsDir,
 } from './server/db.ts';
 import {COUNTRIES} from './server/seedData.ts';
-import {getMediaStorageInfo, resolveUploadsFilePath, saveUploadedMedia} from './server/storage.ts';
+import {getMediaStorageInfo, getUploadedMedia, resolveUploadsFilePath, saveUploadedMedia} from './server/storage.ts';
 import {registerExtendedRoutes} from './server/routesExtra.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -1224,7 +1224,36 @@ async function startServer() {
     }
     next();
   });
-  app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
+  app.use('/uploads', async (req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    next();
+    return;
+  }
+  const filename = path.basename(req.path || '');
+  if (!filename || !resolveUploadsFilePath(filename)) {
+    next();
+    return;
+  }
+  try {
+    const remoteMedia = await getUploadedMedia(filename);
+    if (!remoteMedia) {
+      next();
+      return;
+    }
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Type', remoteMedia.mimeType);
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    if (req.method === 'HEAD') {
+      res.status(200).end();
+      return;
+    }
+    res.status(200).send(remoteMedia.buffer);
+  } catch (error) {
+    console.error('[media-storage] Neon download failed:', error instanceof Error ? error.message : 'unknown');
+    res.status(503).json({error: 'تعذر تحميل الملف حاليا'});
+  }
+});
+app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
 
   function resolveApkPath(): string | null {
     const candidates = [
@@ -1295,7 +1324,7 @@ async function startServer() {
     }
     const body = req.body as Record<string, unknown>;
     const ageCheck = resolveRegistrationAge(body);
-    if (!ageCheck.ok) {
+    if (ageCheck.ok === false) {
       res.status(400).json({
         error: ageCheck.error,
         errorCode: ageCheck.errorCode,
@@ -2210,9 +2239,7 @@ async function startServer() {
       return;
     }
 
-    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(session.userId) as
-      | (DbUserRow & {account_type?: string})
-      | undefined;
+    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(session.userId) as unknown as (DbUserRow & {account_type?: string}) | undefined;
     if (!user) {
       res.status(401).json({error: 'المستخدم غير موجود'});
       return;
@@ -2437,7 +2464,7 @@ async function startServer() {
       return;
     }
     const commentCheck = canCommentOnAuthorContent(session.userId, post.author_id, post.allow_comments);
-    if (!commentCheck.ok) {
+    if (commentCheck.ok === false) {
       res.status(commentCheck.status).json({error: commentCheck.error});
       return;
     }
@@ -2524,9 +2551,7 @@ async function startServer() {
       res.status(401).json({error: 'يجب تسجيل الدخول لرفع فيديو', errorCode: 'ERR_INVALID_LOGIN'});
       return;
     }
-    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(session.userId) as
-      | DbUserRow
-      | undefined;
+    const user = db.prepare('SELECT * FROM users WHERE id = ?').get(session.userId) as unknown as DbUserRow | undefined;
     if (!user) {
       res.status(401).json({error: 'المستخدم غير موجود'});
       return;
@@ -2711,7 +2736,7 @@ async function startServer() {
       return;
     }
     const commentCheck = canCommentOnAuthorContent(session.userId, video.author_id, video.allow_comments);
-    if (!commentCheck.ok) {
+    if (commentCheck.ok === false) {
       res.status(commentCheck.status).json({error: commentCheck.error});
       return;
     }
@@ -3635,7 +3660,7 @@ async function startServer() {
     const peerId = req.params.peerId;
     const content = String((req.body as Record<string, unknown>).content || '');
     const result = sendPrivateMessage(uid, peerId, content);
-    if (!result.ok) {
+    if (result.ok === false) {
       res.status(result.statusCode).json({error: result.error, errorCode: result.errorCode});
       return;
     }
@@ -4871,7 +4896,7 @@ async function startServer() {
         const content = String(msg.content || '');
         const clientTempId = msg.clientTempId ? String(msg.clientTempId) : undefined;
         const result = sendPrivateMessage(authedUserId, peerId, content);
-        if (!result.ok) {
+        if (result.ok === false) {
           ws.send(
             JSON.stringify({
               type: 'chat:error',

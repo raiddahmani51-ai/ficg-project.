@@ -47,6 +47,10 @@ export interface DossierItem {
   image: string;
   summary: string;
   keyFacts: string[];
+  source?: string;
+  readTime?: string;
+  imageCaption?: string;
+  fullContent?: string[];
 }
 
 // ==========================================

@@ -280,7 +280,7 @@ export async function runStage2NeonSchemaAndEtl(
 }
 
 export async function runStage2LocalExperiment(): Promise<Stage2LabReport> {
-  const sandboxRoot = `/tmp/ficg_stage2_lab_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+  const sandboxRoot = `${process.env.TMPDIR}/ficg_stage2_lab_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
   fs.mkdirSync(sandboxRoot, {recursive: true});
 
   const mockSupabase = await startMockSupabaseStorageServer(path.join(sandboxRoot, 'supabase_store'));
@@ -371,7 +371,7 @@ export async function runStage2LiveWhenAuthorized(): Promise<Stage2LabReport> {
     );
   }
 
-  const sandboxRoot = `/tmp/ficg_stage2_live_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+  const sandboxRoot = `${process.env.TMPDIR}/ficg_stage2_live_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
   fs.mkdirSync(sandboxRoot, {recursive: true});
 
   let schemaName = `ficg_stage2_lab_${Date.now()}`;

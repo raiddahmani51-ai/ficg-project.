@@ -54,3 +54,7 @@ data/releases/*
 Thumbs.db+
 0
 
+
+backup_storage/
+*.before_lint_fix
+*.before_provider_fix
