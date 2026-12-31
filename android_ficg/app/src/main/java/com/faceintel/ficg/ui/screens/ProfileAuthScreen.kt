@@ -553,15 +553,11 @@ fun ProfileAuthScreen(
                     "frame-champion-emerald" -> Color(0xFF10B981)
                     else -> null
                 }
-                val profileSurface = if (!user.isCelebrityVerified) MaterialTheme.colorScheme.surface else when (equippedTheme?.bgThemeId) {
-                    "theme-obsidian-pro" -> Color(0xFF130F21)
-                    "theme-celebrity-spectrum" -> Color(0xFF21113D)
-                    else -> MaterialTheme.colorScheme.surface
-                }
+                val profileSurface = if (equippedTheme?.bgThemeId == "theme-obsidian-pro") Color(0xFF130F21) else MaterialTheme.colorScheme.surface
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = profileSurface,
-                    contentColor = if (equippedTheme?.bgThemeId == "theme-obsidian-pro" || equippedTheme?.bgThemeId == "theme-celebrity-spectrum") Color.White else MaterialTheme.colorScheme.onSurface,
+                    contentColor = if (equippedTheme?.bgThemeId == "theme-obsidian-pro") Color.White else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .fillMaxWidth()
                         .border(
@@ -646,7 +642,6 @@ fun ProfileAuthScreen(
                                     Text("@${user.username} · Lv.${user.level} (${user.xp} XP)", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     UserBadgesRow(
                                         isVip = vipFrame,
-                                        isCelebrityVerified = user.isCelebrityVerified,
                                         platforms = user.platforms,
                                         accountType = user.accountType,
                                         level = user.level,
@@ -952,7 +947,7 @@ fun ProfileAuthScreen(
                                     Box(modifier = Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(if (cosmetic.previewColor.startsWith("#")) parseHexColor(cosmetic.previewColor) else FicgPurple))
                                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Text(cosmetic.name, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                                        Text(when { cosmetic.equipped -> if (language == "ar") "مفعّل" else "Equipped"; cosmetic.unlocked -> if (language == "ar") "متاح للتفعيل" else "Unlocked"; cosmetic.celebrityOnly -> if (language == "ar") "حصري للمشاهير الموثقين" else "Verified celebrities only"; else -> if (language == "ar") "يفتح في المستوى ${cosmetic.minLevel}" else "Unlocks at level ${cosmetic.minLevel}" }, fontSize = 9.sp, color = if (cosmetic.unlocked) FicgGreen else FicgMuted)
+                                        Text(when { cosmetic.equipped -> if (language == "ar") "مفعّل" else "Equipped"; cosmetic.unlocked -> if (language == "ar") "متاح للتفعيل" else "Unlocked"; else -> if (language == "ar") "يفتح في المستوى ${cosmetic.minLevel}" else "Unlocks at level ${cosmetic.minLevel}" }, fontSize = 9.sp, color = if (cosmetic.unlocked) FicgGreen else FicgMuted)
                                     }
                                     TextButton(enabled = cosmetic.unlocked && !cosmetic.equipped && !gamificationLoading, onClick = {
                                         coroutine.launch {
