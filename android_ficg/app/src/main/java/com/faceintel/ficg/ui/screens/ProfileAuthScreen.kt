@@ -608,7 +608,6 @@ fun ProfileAuthScreen(
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(user.displayName, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                                    if (user.isCelebrityVerified) Text(if (language == "ar") "✓ شخصية مشهورة موثقة" else "✓ Celebrity verified", color = Color(0xFF38BDF8), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     Text(if (language == "ar") "اضغط على الصورة لتغييرها" else "Tap photo to change", fontSize = 10.sp, color = FicgPink)
                                     Text("@${user.username} · Lv.${user.level} (${user.xp} XP)", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     UserBadgesRow(
