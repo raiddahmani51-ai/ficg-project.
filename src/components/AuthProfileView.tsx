@@ -1193,6 +1193,7 @@ export function AuthProfileView({
                   <Crown className="h-6 w-6 text-[#F59E0B] mb-1 drop-shadow-[0_0_10px_rgba(245,158,11,0.75)]" />
                 )}
                 <div className="relative">
+                  {user.profileTheme?.frameId && <span aria-hidden="true" className="pointer-events-none absolute -inset-1.5 rounded-full border-[3px] shadow-[0_0_16px_rgba(168,85,247,0.55)]" style={{borderColor: user.profileTheme.frameId === 'frame-cyber-pink' ? '#EC4899' : user.profileTheme.frameId === 'frame-champion-emerald' ? '#10B981' : '#9333EA'}} />}
                   <AvatarBadge
                     displayName={user.displayName}
                     avatarUrl={user.avatarUrl}
