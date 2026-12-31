@@ -947,7 +947,7 @@ fun ProfileAuthScreen(
                                     Box(modifier = Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(if (cosmetic.previewColor.startsWith("#")) parseHexColor(cosmetic.previewColor) else FicgPurple))
                                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Text(cosmetic.name, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                                        Text(when { cosmetic.equipped -> if (language == "ar") "مفعّل" else "Equipped"; cosmetic.unlocked -> if (language == "ar") "متاح للتفعيل" else "Unlocked"; else -> if (language == "ar") "يفتح في المستوى ${cosmetic.minLevel}" else "Unlocks at level ${cosmetic.minLevel}" }, fontSize = 9.sp, color = if (cosmetic.unlocked) FicgGreen else FicgMuted)
+                                        Text(when { cosmetic.equipped -> if (language == "ar") "مفعّل" else "Equipped"; cosmetic.celebrityOnly -> if (language == "ar") "حصري للمشاهير" else "Celebrity exclusive"; cosmetic.unlocked -> if (language == "ar") "متاح للتفعيل" else "Unlocked"; else -> if (language == "ar") "يفتح في المستوى ${cosmetic.minLevel}" else "Unlocks at level ${cosmetic.minLevel}" }, fontSize = 9.sp, color = if (cosmetic.unlocked) FicgGreen else FicgMuted)
                                     }
                                     TextButton(enabled = cosmetic.unlocked && !cosmetic.equipped && !gamificationLoading, onClick = {
                                         coroutine.launch {
