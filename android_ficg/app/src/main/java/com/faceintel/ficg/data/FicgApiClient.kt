@@ -1526,7 +1526,15 @@ class FicgApiClient(private val store: SecureTokenStore) {
                     equipped = co.optBoolean("equipped", false),
                     celebrityOnly = co.optBoolean("celebrityOnly", false)
                 )
-            }
+            },
+            profileTheme = obj.optJSONObject("profileTheme")?.let { theme ->
+                ProfileTheme(
+                    frameId = theme.optString("frameId"),
+                    bgThemeId = theme.optString("bgThemeId"),
+                    coverId = theme.optString("coverId"),
+                    badgeId = theme.optString("badgeId")
+                )
+            } ?: ProfileTheme()
         )
     }
 
