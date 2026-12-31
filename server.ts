@@ -614,7 +614,7 @@ function normalizeAssetPurpose(raw: unknown): string {
   return VALID_ASSET_PURPOSES.has(val) ? val : 'general';
 }
 
-function safeCleanupUnusedAvatar(oldUrl: string, ownerUserId: string): void {
+function safeCleanupUnusedMedia(oldUrl: string, ownerUserId: string): void {
   const cleanUrl = String(oldUrl || '').trim();
   if (!cleanUrl || !cleanUrl.startsWith('/uploads/')) return;
   const filename = path.basename(cleanUrl);
@@ -676,16 +676,9 @@ function safeCleanupUnusedAvatar(oldUrl: string, ownerUserId: string): void {
   );
   if (otherAssetOwner) return;
 
-  const nonAvatarAsset = Boolean(
-    db
-      .prepare("SELECT 1 FROM media_assets WHERE url = ? AND owner_id = ? AND asset_purpose NOT IN ('avatar', 'general') LIMIT 1")
-      .get(cleanUrl, ownerUserId)
-  );
-  if (nonAvatarAsset) return;
-
   db.prepare('DELETE FROM media_assets WHERE url = ? AND owner_id = ?').run(cleanUrl, ownerUserId);
   void deleteUploadedMedia(filename).catch((error) => {
-    console.error('[FICG] Failed to clean up unused avatar media:', error instanceof Error ? error.message : 'unknown error');
+    console.error('[FICG] Failed to clean up unused media:', error instanceof Error ? error.message : 'unknown error');
   });
 }
 
@@ -1077,7 +1070,7 @@ async function startServer() {
         );
         db.prepare('UPDATE users SET avatar_url = ? WHERE id = ?').run(result.url, session.userId);
         if (oldAvatarUrl && oldAvatarUrl !== result.url) {
-          safeCleanupUnusedAvatar(oldAvatarUrl, session.userId);
+          safeCleanupUnusedMedia(oldAvatarUrl, session.userId);
         }
         const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(session.userId) as unknown as DbUserRow;
         res.json({ok: true, avatarUrl: result.url, user: sanitizeUser(updated)});
@@ -1731,7 +1724,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
 
     const oldAvatarUrl = String(existing.avatar_url || '');
     if (body.avatarUrl !== undefined && oldAvatarUrl && oldAvatarUrl !== avatarUrl) {
-      safeCleanupUnusedAvatar(oldAvatarUrl, session.userId);
+      safeCleanupUnusedMedia(oldAvatarUrl, session.userId);
     }
 
     const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(session.userId) as unknown as DbUserRow;
@@ -1791,7 +1784,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
 
       db.prepare('UPDATE users SET avatar_url = ? WHERE id = ?').run(result.url, session.userId);
       if (oldAvatarUrl && oldAvatarUrl !== result.url) {
-        safeCleanupUnusedAvatar(oldAvatarUrl, session.userId);
+        safeCleanupUnusedMedia(oldAvatarUrl, session.userId);
       }
 
       const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(session.userId) as unknown as DbUserRow;
@@ -1831,7 +1824,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
     const oldAvatarUrl = String(existing.avatar_url || '');
     db.prepare("UPDATE users SET avatar_url = '' WHERE id = ?").run(session.userId);
     if (oldAvatarUrl) {
-      safeCleanupUnusedAvatar(oldAvatarUrl, session.userId);
+      safeCleanupUnusedMedia(oldAvatarUrl, session.userId);
     }
 
     const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(session.userId) as unknown as DbUserRow;
