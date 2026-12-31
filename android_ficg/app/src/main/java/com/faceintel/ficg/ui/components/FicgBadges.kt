@@ -207,13 +207,14 @@ fun UserBadgesRow(
     maxPlatforms: Int = 3,
     isSpecialFollower: Boolean = false,
     isCelebrityVerified: Boolean = false,
+    isCreator: Boolean = false,
     accountType: String = "personal",
     level: Int = 1,
     language: String = "ar",
     modifier: Modifier = Modifier
 ) {
     val visiblePlatforms = platforms.filter { it.isNotBlank() }.distinct().take(maxPlatforms)
-    if (!isVip && !isSpecialFollower && !isCelebrityVerified && accountType == "personal" && level <= 1 && visiblePlatforms.isEmpty()) return
+    if (!isVip && !isSpecialFollower && !isCelebrityVerified && !isCreator && accountType == "personal" && level <= 1 && visiblePlatforms.isEmpty()) return
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -231,6 +232,15 @@ fun UserBadgesRow(
                     Icon(Icons.Default.Verified, contentDescription = "Celebrity verified", tint = Color(0xFF38BDF8), modifier = Modifier.size(10.dp))
                     Spacer(Modifier.width(3.dp))
                     Text(if (language == "ar") "مشهور موثق" else "Celebrity", color = Color(0xFF38BDF8), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        if (isCreator) {
+            Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFEC4899).copy(alpha = 0.12f), modifier = Modifier.border(1.dp, Color(0xFFEC4899).copy(alpha = 0.45f), RoundedCornerShape(6.dp))) {
+                Row(modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Star, contentDescription = "Creator", tint = Color(0xFFEC4899), modifier = Modifier.size(10.dp))
+                    Spacer(Modifier.width(3.dp))
+                    Text("Creator", color = Color(0xFFEC4899), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
