@@ -61,7 +61,6 @@ export function AdminSyncView({
   const [reports, setReports] = useState<AdminReportItem[]>([]);
   const [vipTargetUsername, setVipTargetUsername] = useState('');
   const [vipPlanCode, setVipPlanCode] = useState('vip_monthly');
-  const [celebrityTarget, setCelebrityTarget] = useState('');
   const [storageTestResult, setStorageTestResult] = useState('');
   const [storageTestBusy, setStorageTestBusy] = useState(false);
 
@@ -182,20 +181,6 @@ export function AdminSyncView({
       setStorageTestResult(err instanceof Error ? err.message : 'فشل اختبار التخزين.');
     } finally {
       setStorageTestBusy(false);
-    }
-  };
-
-  const handleCelebrityVerification = async (verified: boolean) => {
-    setFeedback('');
-    try {
-      const result = await apiRequest<{isCelebrityVerified:boolean}>(`/api/admin/users/${encodeURIComponent(celebrityTarget.trim())}/celebrity-verification`, {
-        method: 'POST',
-        body: JSON.stringify({verified, reason: 'Admin reviewed public-figure verification'}),
-      });
-      setFeedback(result.isCelebrityVerified ? 'تم منح شارة الشخصية العامة الموثقة.' : 'تم سحب شارة التوثيق.');
-      setCelebrityTarget('');
-    } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'تعذر تحديث شارة التوثيق.');
     }
   };
 
