@@ -150,6 +150,22 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     return false;
   }
 
+  app.post('/api/posts/:id/reaction', (req, res) => {
+    const session = requireAuth(req, res);
+    if (!session) return;
+    const allowed = new Set(['❤️', '🔥', '😂', '😮']);
+    const reaction = String((req.body as Record<string, unknown>)?.reaction || '');
+    if (!allowed.has(reaction)) { res.status(400).json({error:'تفاعل غير صالح'}); return; }
+    const post = db.prepare('SELECT id, author_id, moderation_status FROM community_posts WHERE id = ?').get(req.params.id) as {id:string;author_id:string;moderation_status:string}|undefined;
+    if (!post || (post.moderation_status !== 'active' && post.author_id !== session.userId) || !h.canViewUserContent(session.userId, post.author_id)) { res.status(404).json({error:'المنشور غير متاح'}); return; }
+    const current = db.prepare('SELECT reaction FROM post_reactions WHERE post_id = ? AND user_id = ?').get(post.id, session.userId) as {reaction:string}|undefined;
+    let selected = '';
+    if (current?.reaction === reaction) db.prepare('DELETE FROM post_reactions WHERE post_id = ? AND user_id = ?').run(post.id, session.userId);
+    else { db.prepare('INSERT INTO post_reactions (post_id,user_id,reaction,created_at) VALUES (?,?,?,?) ON CONFLICT(post_id,user_id) DO UPDATE SET reaction=excluded.reaction,created_at=excluded.created_at').run(post.id,session.userId,reaction,new Date().toISOString()); selected = reaction; }
+    const counts = db.prepare('SELECT reaction, COUNT(*) AS count FROM post_reactions WHERE post_id = ? GROUP BY reaction').all(post.id) as Array<{reaction:string;count:number}>;
+    res.json({reaction:selected, counts:Object.fromEntries(counts.map((r)=>[r.reaction,Number(r.count)]))});
+  });
+
   // ==================== 1. PROFILES, FOLLOW REQUESTS, PINNING, REPOSTS ====================
 
   app.get('/api/profiles/:usernameOrId', (req, res) => {
