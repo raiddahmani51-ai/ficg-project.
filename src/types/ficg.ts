@@ -186,6 +186,7 @@ export interface ShortVideo {
   authorAvatarUrl?: string;
   authorAccountType?: AccountType;
   authorIsVip: boolean;
+  authorIsCelebrityVerified?: boolean;
   authorLevel?: number;
   authorPlatforms: PlatformName[];
   gameId: string;
