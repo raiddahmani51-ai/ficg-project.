@@ -1338,7 +1338,7 @@ export function AuthProfileView({
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => setProfileSection(tab.id)}
+                    onClick={() => { setProfileSection(tab.id); if (tab.id === 'rewards' && user) { setGamificationLoading(true); setGamificationError(''); apiRequest<typeof gamification & Record<string, unknown>>('/api/gamification/overview').then((result) => { setGamification(result); setGamificationError(''); }).catch((error) => { setGamificationError(error instanceof Error ? error.message : 'تعذر تحميل مركز XP'); }).finally(() => setGamificationLoading(false)); } }}
                     className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
                       profileSection === tab.id
                         ? 'bg-gradient-to-r from-[#7C3AED] to-[#EC4899] text-white shadow-[0_0_14px_rgba(236,72,153,0.45)]'
