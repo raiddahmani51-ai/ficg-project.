@@ -1523,7 +1523,8 @@ class FicgApiClient(private val store: SecureTokenStore) {
                     vipRequired = co.optBoolean("vipRequired", false),
                     previewColor = co.optString("previewColor", "#7C3AED"),
                     unlocked = co.optBoolean("unlocked", false),
-                    equipped = co.optBoolean("equipped", false)
+                    equipped = co.optBoolean("equipped", false),
+                    celebrityOnly = co.optBoolean("celebrityOnly", false)
                 )
             }
         )
@@ -1685,6 +1686,7 @@ class FicgApiClient(private val store: SecureTokenStore) {
             platforms = jsonList(u.optJSONArray("platforms")),
             isMinor = u.optBoolean("isMinor"),
             isVip = u.optBoolean("isVip"),
+            isCelebrityVerified = u.optBoolean("isCelebrityVerified", false),
             vipPlanCode = if (u.isNull("vipPlanCode")) null else u.optString("vipPlanCode"),
             vipExpiresAt = if (u.isNull("vipExpiresAt")) null else u.optString("vipExpiresAt"),
             avatarColor = u.optString("avatarColor", "#EC4899"),
