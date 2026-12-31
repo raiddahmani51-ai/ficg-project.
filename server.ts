@@ -2245,6 +2245,14 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
     const content = String(body.content || '').trim();
     const gameId = String(body.gameId || 'gta6');
     const mediaUrl = sanitizeUrl(String(body.mediaUrl || ''));
+    const requestedMediaType = String(body.mediaType || '').toLowerCase();
+    const mediaType = mediaUrl
+      ? requestedMediaType === 'image' || requestedMediaType === 'video'
+        ? requestedMediaType
+        : /\.(mp4|webm)$/i.test(mediaUrl)
+          ? 'video'
+          : 'image'
+      : 'none';
     const isSpoiler = body.isSpoiler ? 1 : 0;
     const rawAllowComments =
       body.allowComments !== undefined ? body.allowComments : body.commentsEnabled;
@@ -2282,7 +2290,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
       safeRegion,
       content,
       mediaUrl,
-      mediaUrl ? (/\.(mp4|webm)$/i.test(mediaUrl) ? 'video' : 'image') : 'none',
+      mediaType,
       isSpoiler,
       allowComments,
       allowRepost,
