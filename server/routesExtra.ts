@@ -1985,7 +1985,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
       const minLevel = Number(cos.min_level || 1);
       const vipRequired = Boolean(cos.is_seasonal);
       const celebrityOnly = Boolean(cos.celebrity_only);
-      const unlocked = unlockedCosmeticIds.includes(id) || (!vipRequired && (!celebrityOnly || isCelebrityVerified) && userLevel >= minLevel);
+      const unlocked = (!celebrityOnly || isCelebrityVerified) && (unlockedCosmeticIds.includes(id) || (!vipRequired && userLevel >= minLevel));
       const equipped = equippedFrameId === id || equippedBgThemeId === id || equippedCoverId === id || equippedBadgeId === id;
       return {
         ...cos,
