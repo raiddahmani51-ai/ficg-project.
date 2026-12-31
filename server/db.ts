@@ -502,6 +502,15 @@ db.exec(`
     FOREIGN KEY (video_id) REFERENCES short_videos(id) ON DELETE CASCADE
   );
 
+  CREATE TABLE IF NOT EXISTS saved_posts (
+    user_id TEXT NOT NULL,
+    post_id TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, post_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (post_id) REFERENCES community_posts(id) ON DELETE CASCADE
+  );
+
   CREATE TABLE IF NOT EXISTS sounds (
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,
