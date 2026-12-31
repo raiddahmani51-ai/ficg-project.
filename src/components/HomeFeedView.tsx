@@ -179,7 +179,7 @@ export function HomeFeedView({
       onNavigateTab('profile');
       return;
     }
-    if (postContent.trim().length < 3) {
+    if (postContent.trim().length < 3 && !postImageFile) {
       setPostError(t.errPostLength);
       return;
     }
