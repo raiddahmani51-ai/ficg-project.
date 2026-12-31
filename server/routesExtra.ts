@@ -1837,26 +1837,6 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     }
   });
 
-  // Official celebrity verification is admin-controlled; users cannot award this badge to themselves.
-  app.post('/api/admin/users/:id/celebrity-verification', (req, res) => {
-    if (!h.extractAdminSession(req)) {
-      res.status(403).json({error: 'هذه العملية متاحة للإدارة فقط'});
-      return;
-    }
-    const verified = (req.body as Record<string, unknown>)?.verified === true ? 1 : 0;
-    const target = db.prepare('SELECT id FROM users WHERE id = ? OR lower(username) = ?').get(req.params.id, req.params.id.toLowerCase()) as {id: string} | undefined;
-    if (!target) {
-      res.status(404).json({error: 'الحساب غير موجود'});
-      return;
-    }
-    db.prepare('UPDATE users SET is_celebrity_verified = ? WHERE id = ?').run(verified, target.id);
-    db.prepare('INSERT INTO moderation_audit_logs (id, admin_label, action, target_type, target_id, reason, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
-      `mod-${crypto.randomUUID()}`, 'admin-session', verified ? 'verify_celebrity' : 'revoke_celebrity_verification', 'user', target.id,
-      String((req.body as Record<string, unknown>)?.reason || '').slice(0, 240), new Date().toISOString()
-    );
-    res.json({ok: true, isCelebrityVerified: Boolean(verified)});
-  });
-
   // ==================== 5. XP, QUESTS, CHALLENGES, SEASONS, COSMETICS ====================
 
   app.get('/api/gamification/overview', (req, res) => {
@@ -1876,7 +1856,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
 
     if (session?.userId) {
       const u = db
-        .prepare('SELECT xp, level, daily_streak, last_daily_claim_at, profile_theme_json, is_celebrity_verified FROM users WHERE id = ?')
+        .prepare('SELECT xp, level, daily_streak, last_daily_claim_at, profile_theme_json FROM users WHERE id = ?')
         .get(session.userId) as Record<string, unknown> | undefined;
       if (u) {
         try {
@@ -1888,7 +1868,6 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
           xp: Number(u.xp || 0),
           level: Number(u.level || 1),
           dailyStreak: Number(u.daily_streak || 0),
-          isCelebrityVerified: Boolean(u.is_celebrity_verified),
           lastDailyClaimAt: String(u.last_daily_claim_at || ''),
           profileTheme,
           xpNotice: 'نقاط XP تفتح مكافآت تجميلية داخل المنصة فقط ولا تُحوّل إلى أموال.',
@@ -1897,8 +1876,8 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
       // Previously this happened only when XP was granted, so users whose level predated the catalog
       // (or whose catalog was seeded later) could see an empty cosmetics shelf forever.
       const eligibleCosmetics = db
-        .prepare('SELECT id FROM cosmetics_catalog WHERE is_seasonal = 0 AND min_level <= ? AND (celebrity_only = 0 OR ? = 1)')
-        .all(Number(u.level || 1), Number(u.is_celebrity_verified || 0)) as {id: string}[];
+        .prepare('SELECT id FROM cosmetics_catalog WHERE is_seasonal = 0 AND min_level <= ?')
+        .all(Number(u.level || 1)) as {id: string}[];
       const unlockCosmetic = db.prepare(
         'INSERT OR IGNORE INTO user_cosmetics (user_id, cosmetic_id, unlocked_at) VALUES (?, ?, ?)'
       );
@@ -1984,8 +1963,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
       const title = String(cos.title_ar || cos.title_en || '');
       const minLevel = Number(cos.min_level || 1);
       const vipRequired = Boolean(cos.is_seasonal);
-      const celebrityOnly = Boolean(cos.celebrity_only);
-      const unlocked = (!celebrityOnly || isCelebrityVerified) && (unlockedCosmeticIds.includes(id) || (!vipRequired && userLevel >= minLevel));
+      const unlocked = unlockedCosmeticIds.includes(id) || (!vipRequired && userLevel >= minLevel);
       const equipped = equippedFrameId === id || equippedBgThemeId === id || equippedCoverId === id || equippedBadgeId === id;
       return {
         ...cos,
@@ -1995,7 +1973,6 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
         itemType: kind,
         minLevel,
         vipRequired,
-        celebrityOnly,
         previewColor: String(cos.preview_value || '#7C3AED'),
         unlocked,
         equipped,
@@ -2093,10 +2070,9 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     const session = requireAuth(req, res);
     if (!session) return;
     const body = (req.body || {}) as Record<string, unknown>;
-    const u = db.prepare('SELECT level, profile_theme_json, is_celebrity_verified FROM users WHERE id = ?').get(session.userId) as {
+    const u = db.prepare('SELECT level, profile_theme_json FROM users WHERE id = ?').get(session.userId) as {
       level: number;
       profile_theme_json: string;
-      is_celebrity_verified: number;
     };
     const current = JSON.parse(u.profile_theme_json || '{}') as Record<string, unknown>;
     let nextFrameId = body.frameId !== undefined ? String(body.frameId) : current.frameId;
@@ -2107,18 +2083,14 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     if (body.cosmeticId !== undefined) {
       const cosId = String(body.cosmeticId || '').trim();
       const cos = db
-        .prepare('SELECT id, kind, min_level, is_seasonal, celebrity_only FROM cosmetics_catalog WHERE id = ?')
-        .get(cosId) as {id: string; kind: string; min_level: number; is_seasonal: number; celebrity_only: number} | undefined;
+         .prepare('SELECT id, kind, min_level, is_seasonal FROM cosmetics_catalog WHERE id = ?')
+        .get(cosId) as {id: string; kind: string; min_level: number; is_seasonal: number} | undefined;
       if (!cos) {
         res.status(404).json({error: 'العنصر التجميلي غير موجود'});
         return;
       }
-      if (cos.celebrity_only && !u.is_celebrity_verified) {
-        res.status(403).json({error: 'هذا اللون الحصري متاح للحسابات المشهورة الموثقة فقط'});
-        return;
-      }
       const existingUnlock = db.prepare('SELECT 1 FROM user_cosmetics WHERE user_id = ? AND cosmetic_id = ?').get(session.userId, cosId);
-      const earnedByLevel = !cos.is_seasonal && (!cos.celebrity_only || Boolean(u.is_celebrity_verified)) && Number(u.level || 1) >= Number(cos.min_level || 1);
+      const earnedByLevel = !cos.is_seasonal && Number(u.level || 1) >= Number(cos.min_level || 1);
       // Restore level-earned cosmetics for older accounts even if the overview endpoint was never opened.
       if (!existingUnlock && earnedByLevel) {
         db.prepare('INSERT OR IGNORE INTO user_cosmetics (user_id, cosmetic_id, unlocked_at) VALUES (?, ?, ?)').run(session.userId, cosId, new Date().toISOString());
@@ -2138,7 +2110,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
       }
     }
 
-    // Legacy clients may still send direct slot IDs; apply the same catalog, level and celebrity checks.
+    // Legacy clients may still send direct slot IDs; apply the same catalog and level checks.
     const directSlots = [
       {value: body.frameId, expectedKind: 'frame'},
       {value: body.bgThemeId, expectedKind: 'theme'},
@@ -2147,19 +2119,14 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     for (const slot of directSlots) {
       const requestedId = String(slot.value || '').trim();
       const directCosmetic = db
-        .prepare('SELECT id, kind, min_level, is_seasonal, celebrity_only FROM cosmetics_catalog WHERE id = ?')
-        .get(requestedId) as {id: string; kind: string; min_level: number; is_seasonal: number; celebrity_only: number} | undefined;
+         .prepare('SELECT id, kind, min_level, is_seasonal FROM cosmetics_catalog WHERE id = ?')
+        .get(requestedId) as {id: string; kind: string; min_level: number; is_seasonal: number} | undefined;
       if (!directCosmetic || directCosmetic.kind !== slot.expectedKind) {
         res.status(400).json({error: 'معرّف التزيين غير صالح'});
         return;
       }
-      if (directCosmetic.celebrity_only && !u.is_celebrity_verified) {
-        res.status(403).json({error: 'ألوان الملف الشخصي حصرية للمشاهير الموثقين'});
-        return;
-      }
       const directUnlock = db.prepare('SELECT 1 FROM user_cosmetics WHERE user_id = ? AND cosmetic_id = ?').get(session.userId, requestedId);
       const directEarned = !directCosmetic.is_seasonal &&
-        (!directCosmetic.celebrity_only || Boolean(u.is_celebrity_verified)) &&
         Number(u.level || 1) >= Number(directCosmetic.min_level || 1);
       if (!directUnlock && directEarned) {
         db.prepare('INSERT OR IGNORE INTO user_cosmetics (user_id, cosmetic_id, unlocked_at) VALUES (?, ?, ?)').run(session.userId, requestedId, new Date().toISOString());
