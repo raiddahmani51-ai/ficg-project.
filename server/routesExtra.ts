@@ -1757,6 +1757,18 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
           xpNotice: 'نقاط XP تفتح مكافآت تجميلية داخل المنصة فقط ولا تُحوّل إلى أموال.',
         };
       }
+      // Repair historical accounts too: unlock every non-seasonal item already earned by level.
+      // Previously this happened only when XP was granted, so users whose level predated the catalog
+      // (or whose catalog was seeded later) could see an empty cosmetics shelf forever.
+      const eligibleCosmetics = db
+        .prepare('SELECT id FROM cosmetics_catalog WHERE is_seasonal = 0 AND min_level <= ?')
+        .all(Number(u.level || 1)) as {id: string}[];
+      const unlockCosmetic = db.prepare(
+        'INSERT OR IGNORE INTO user_cosmetics (user_id, cosmetic_id, unlocked_at) VALUES (?, ?, ?)'
+      );
+      const unlockedAt = new Date().toISOString();
+      for (const cosmetic of eligibleCosmetics) unlockCosmetic.run(session.userId, cosmetic.id, unlockedAt);
+
       unlockedCosmeticIds = (
         db.prepare('SELECT cosmetic_id FROM user_cosmetics WHERE user_id = ?').all(session.userId) as {
           cosmetic_id: string;
