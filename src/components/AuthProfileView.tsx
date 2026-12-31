@@ -201,7 +201,7 @@ export function AuthProfileView({
     drafts: Array<{id: string; title: string; game_id: string; updated_at: string}>;
   } | null>(null);
   const [savedVideos, setSavedVideos] = useState<Array<{id: string; title: string; game_name: string}>>([]);
-  const [myReposts, setMyReposts] = useState<Array<{id: string; target_type: string; target_id: string; created_at: string}>>([]);
+  const [myReposts, setMyReposts] = useState<Array<{id: string; target_type: string; target_id: string; created_at: string; title?: string; caption?: string; media_url?: string; cover_url?: string; game_name?: string; original_username?: string; original_display_name?: string}>>([]);
   const [sessions, setSessions] = useState<UserSessionItem[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState('');
   const [curPwd, setCurPwd] = useState('');
@@ -1671,9 +1671,27 @@ export function AuthProfileView({
                     {myReposts.map((r) => (
                       <div
                         key={r.id}
-                        className="rounded-xl border border-slate-200 dark:border-white/10 p-2.5 text-xs"
+                        className="rounded-xl border border-slate-200 dark:border-white/10 p-3 text-xs space-y-1.5"
                       >
-                        {r.target_type} · {r.target_id.slice(0, 12)}
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-[#EC4899]">
+                            {r.target_type === 'video'
+                              ? (language === 'ar' ? 'فيديو مُعاد نشره' : 'Reposted video')
+                              : (language === 'ar' ? 'منشور مُعاد نشره' : 'Reposted post')}
+                          </span>
+                          <span className="text-[10px] text-slate-500">{r.game_name || ''}</span>
+                        </div>
+                        <div className="font-semibold text-slate-900 dark:text-white">
+                          {r.title || (language === 'ar' ? 'محتوى بدون عنوان' : 'Untitled content')}
+                        </div>
+                        {r.caption && (
+                          <p className="text-slate-600 dark:text-slate-300 line-clamp-2">{r.caption}</p>
+                        )}
+                        <div className="text-[10px] text-slate-500">
+                          {r.original_display_name || r.original_username
+                            ? `@\u200e${r.original_username}`
+                            : ''}
+                        </div>
                       </div>
                     ))}
                   </div>
