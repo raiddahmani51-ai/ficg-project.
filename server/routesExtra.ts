@@ -53,6 +53,7 @@ export interface RouteContextHelpers {
     recordFailure?: boolean,
     clear?: boolean
   ) => {allowed: boolean; retryAfterSec: number};
+  safeCleanupUnusedMedia: (url: string, ownerUserId: string) => void;
 }
 
 const FORBIDDEN_STORE_TERMS = [
@@ -559,13 +560,14 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     const session = requireAuth(req, res);
     if (!session) return;
     const post = db
-      .prepare('SELECT author_id FROM community_posts WHERE id = ?')
-      .get(req.params.id) as {author_id: string} | undefined;
+      .prepare('SELECT author_id, media_url FROM community_posts WHERE id = ?')
+      .get(req.params.id) as {author_id: string; media_url: string} | undefined;
     if (!post || (post.author_id !== session.userId && session.role !== 'admin')) {
       res.status(403).json({error: 'غير مصرح لك بحذف هذا المنشور'});
       return;
     }
     db.prepare('DELETE FROM community_posts WHERE id = ?').run(req.params.id);
+    if (post.media_url) h.safeCleanupUnusedMedia(post.media_url, post.author_id);
     res.json({ok: true});
   });
 
@@ -573,13 +575,15 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     const session = requireAuth(req, res);
     if (!session) return;
     const vid = db
-      .prepare('SELECT author_id FROM short_videos WHERE id = ?')
-      .get(req.params.id) as {author_id: string} | undefined;
+      .prepare('SELECT author_id, video_url, cover_url FROM short_videos WHERE id = ?')
+      .get(req.params.id) as {author_id: string; video_url: string; cover_url: string} | undefined;
     if (!vid || (vid.author_id !== session.userId && session.role !== 'admin')) {
       res.status(403).json({error: 'غير مصرح لك بحذف هذا الفيديو'});
       return;
     }
     db.prepare('DELETE FROM short_videos WHERE id = ?').run(req.params.id);
+    if (vid.video_url) h.safeCleanupUnusedMedia(vid.video_url, vid.author_id);
+    if (vid.cover_url && vid.cover_url !== vid.video_url) h.safeCleanupUnusedMedia(vid.cover_url, vid.author_id);
     res.json({ok: true});
   });
 
@@ -950,8 +954,8 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
   app.get('/api/stories/:id/viewers', (req, res) => {
     const session = requireAuth(req, res);
     if (!session) return;
-    const story = db.prepare('SELECT author_id FROM stories WHERE id = ?').get(req.params.id) as
-      | {author_id: string}
+    const story = db.prepare('SELECT author_id, media_url FROM stories WHERE id = ?').get(req.params.id) as
+      | {author_id: string; media_url: string}
       | undefined;
     if (!story || story.author_id !== session.userId) {
       res.status(403).json({error: 'قائمة المشاهدين تظهر لصاحب الستوري فقط'});
@@ -1161,6 +1165,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
       return;
     }
     db.prepare('DELETE FROM stories WHERE id = ?').run(req.params.id);
+    if (story.media_url) h.safeCleanupUnusedMedia(story.media_url, story.author_id);
     res.json({ok: true});
   });
 
