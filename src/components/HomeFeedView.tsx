@@ -10,6 +10,7 @@ import {
   Gamepad2,
   Globe2,
   Heart,
+  ImagePlus,
   Languages,
   MapPin,
   MessageCircle,
@@ -28,6 +29,7 @@ import {
   UserPlus,
   Users,
   WifiOff,
+  X,
 } from 'lucide-react';
 import {FormEvent, useEffect, useState} from 'react';
 import {
@@ -36,6 +38,7 @@ import {
   translateErrorCode,
 } from '../i18n/translations';
 import {ApiError, apiRequest} from '../services/api';
+import {uploadMediaWithProgress} from '../utils/videoUpload';
 import {translateTextViaServer} from '../services/translate';
 import {
   AppTab,
@@ -54,6 +57,7 @@ import {
 } from '../types/ficg';
 import {AvatarBadge} from './AvatarBadge';
 import {MediaFrame} from './MediaFrame';
+import {MediaEditor} from './MediaEditor';
 import {StoriesBarView} from './StoriesBarView';
 import {UserBadges} from './UserBadges';
 
@@ -118,6 +122,8 @@ export function HomeFeedView({
   };
 
   const [postContent, setPostContent] = useState('');
+  const [postImageFile, setPostImageFile] = useState<File | null>(null);
+  const [showPostEditor, setShowPostEditor] = useState(false);
   const [postGameId, setPostGameId] = useState('gta6');
   const [postIsSpoiler, setPostIsSpoiler] = useState(false);
   const [postAllowComments, setPostAllowComments] = useState(true);
@@ -179,6 +185,9 @@ export function HomeFeedView({
     }
     setSubmittingPost(true);
     try {
+      const uploadedImage = postImageFile
+        ? await uploadMediaWithProgress(postImageFile, postImageFile.type || 'image/jpeg', () => {}, 'general')
+        : null;
       await apiRequest('/api/posts', {
         method: 'POST',
         body: JSON.stringify({
@@ -186,9 +195,12 @@ export function HomeFeedView({
           gameId: postGameId,
           isSpoiler: postIsSpoiler,
           allowComments: postAllowComments,
+          mediaUrl: uploadedImage?.url || '',
+          mediaType: uploadedImage ? 'image' : 'none',
         }),
       });
       setPostContent('');
+      setPostImageFile(null);
       setPostIsSpoiler(false);
       onPostCreated();
     } catch (err) {
@@ -860,6 +872,21 @@ export function HomeFeedView({
             onSubmit={handlePublishPost}
             className="rounded-2xl border border-slate-200 dark:border-[#9333EA]/30 bg-white dark:bg-[#090612] p-4 space-y-3"
           >
+            {showPostEditor && postImageFile && (
+              <MediaEditor
+                file={postImageFile}
+                mediaType="image"
+                language={language}
+                onCancel={() => {
+                  setShowPostEditor(false);
+                  setPostImageFile(null);
+                }}
+                onApply={(editedFile) => {
+                  setPostImageFile(editedFile);
+                  setShowPostEditor(false);
+                }}
+              />
+            )}
             <textarea
               value={postContent}
               onChange={(e) => setPostContent(e.target.value)}
@@ -867,6 +894,36 @@ export function HomeFeedView({
               placeholder={user ? t.createPostPlaceholder : t.guestPostPrompt}
               className="w-full resize-none rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black p-3 text-sm text-slate-900 dark:text-[#F4F2ED] placeholder-slate-400 focus:border-[#EC4899] focus:outline-none"
             />
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#9333EA]/35 bg-[#9333EA]/10 px-3 py-2 text-xs font-semibold text-[#A855F7] hover:border-[#EC4899]">
+                <ImagePlus className="h-4 w-4" />
+                <span>{language === 'ar' ? 'إضافة صورة' : 'Add photo'}</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (!file) return;
+                    if (file.size > 25 * 1024 * 1024) {
+                      setPostError(language === 'ar' ? 'الصورة كبيرة جداً. اختر صورة أصغر.' : 'Image is too large. Choose a smaller image.');
+                      event.target.value = '';
+                      return;
+                    }
+                    setPostError('');
+                    setPostImageFile(file);
+                    setShowPostEditor(true);
+                    event.target.value = '';
+                  }}
+                />
+              </label>
+              {postImageFile && (
+                <span className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-2 text-[11px] text-slate-600 dark:bg-white/5 dark:text-slate-300">
+                  {postImageFile.name}
+                  <button type="button" onClick={() => setPostImageFile(null)} aria-label={language === 'ar' ? 'إزالة الصورة' : 'Remove photo'} className="text-rose-500"><X className="h-3.5 w-3.5" /></button>
+                </span>
+              )}
+            </div>
             {postError && <p className="text-xs text-[#F43F5E]">{postError}</p>}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2.5">
