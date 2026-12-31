@@ -1184,8 +1184,8 @@ export function AuthProfileView({
         /* Active Player Profile + Centered Neon Card + Profile Photo Manager */
         <div className="space-y-8">
           <section
-            style={{background: user.profileTheme?.bgThemeId === 'theme-celebrity-spectrum' ? 'linear-gradient(135deg,rgba(6,182,212,.18),rgba(124,58,237,.18),rgba(236,72,153,.2))' : undefined}}
-            className={`rounded-3xl border p-6 sm:p-8 space-y-6 ${user.profileTheme?.bgThemeId === 'theme-obsidian-pro' ? 'bg-[#130F21]' : 'bg-white dark:bg-[#090612]'} ${
+            style={{background: user.isCelebrityVerified && user.profileTheme?.bgThemeId === 'theme-celebrity-spectrum' ? 'linear-gradient(135deg,rgba(6,182,212,.18),rgba(124,58,237,.18),rgba(236,72,153,.2))' : undefined}}
+            className={`rounded-3xl border p-6 sm:p-8 space-y-6 ${user.isCelebrityVerified && user.profileTheme?.bgThemeId === 'theme-obsidian-pro' ? 'bg-[#130F21]' : 'bg-white dark:bg-[#090612]'} ${
               isServerVip
                 ? 'border-[#F59E0B]/60 shadow-[0_0_40px_-12px_rgba(245,158,11,0.45)]'
                 : 'border-slate-200 dark:border-[#9333EA]/40 shadow-[0_0_42px_-14px_rgba(236,72,153,0.42)]'
