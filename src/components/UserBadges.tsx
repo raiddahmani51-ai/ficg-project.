@@ -176,7 +176,6 @@ export function UserBadges({
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       {isVip && <VipBadge compact={compact} />}
-      {isCelebrityVerified && <span title="شارة شخصية عامة موثّقة رسمياً من إدارة FICG" className={`inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/10 font-bold text-sky-700 dark:text-sky-300 whitespace-nowrap shrink-0 ${compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-xs'}`}><BadgeCheck className={compact ? 'h-2.5 w-2.5' : 'h-3.5 w-3.5'} /><span>مشهور موثّق</span></span>}
       {isSpecialFollower && <SpecialFollowerBadge compact={compact} />}
       {isCelebrityVerified && <CelebrityVerifiedBadge compact={compact} />}
       {accountType && accountType !== 'personal' && (
