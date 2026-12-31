@@ -1713,7 +1713,6 @@ class FicgApiClient(private val store: SecureTokenStore) {
             platforms = jsonList(u.optJSONArray("platforms")),
             isMinor = u.optBoolean("isMinor"),
             isVip = u.optBoolean("isVip"),
-            isCelebrityVerified = u.optBoolean("isCelebrityVerified", false),
             vipPlanCode = if (u.isNull("vipPlanCode")) null else u.optString("vipPlanCode"),
             vipExpiresAt = if (u.isNull("vipExpiresAt")) null else u.optString("vipExpiresAt"),
             avatarColor = u.optString("avatarColor", "#EC4899"),
