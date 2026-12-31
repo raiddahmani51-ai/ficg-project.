@@ -143,6 +143,7 @@ export function HomeFeedView({
   const [revealedSpoilerIds, setRevealedSpoilerIds] = useState<Record<string, boolean>>({});
   const [repostedOverrides, setRepostedOverrides] = useState<Record<string, number>>({});
   const [savedPostIds, setSavedPostIds] = useState<Record<string, boolean>>({});
+  const [postReactionState, setPostReactionState] = useState<Record<string, {reaction:string;counts:Record<string,number>}>>({});
   const [selectedGameFilter, setSelectedGameFilter] = useState('all');
   const [feedSectionFilter, setFeedSectionFilter] = useState<'all' | 'news' | 'community' | 'videos'>('all');
   const [previewVideos, setPreviewVideos] = useState<ShortVideo[]>([]);
@@ -458,6 +459,14 @@ export function HomeFeedView({
         setActionNotice(err.message);
       }
     }
+  };
+
+  const handleQuickReaction = async (post: CommunityPost, reaction: string) => {
+    if (!user) { onNavigateTab('profile'); return; }
+    try {
+      const res = await apiRequest<{reaction:string;counts:Record<string,number>}>(`/api/posts/${encodeURIComponent(post.id)}/reaction`, {method:'POST',body:JSON.stringify({reaction})});
+      setPostReactionState((prev)=>({...prev,[post.id]:{reaction:res.reaction,counts:res.counts}}));
+    } catch { /* keep feed responsive if offline */ }
   };
 
   const handleSavePost = async (post: CommunityPost) => {
@@ -1209,6 +1218,10 @@ export function HomeFeedView({
                             {likeState.count} {t.likesWord}
                           </span>
                         </button>
+
+                        <div className="flex items-center gap-1" aria-label={language === 'ar' ? 'تفاعلات سريعة' : 'Quick reactions'}>
+                          {['❤️','🔥','😂','😮'].map((emoji) => <button key={emoji} type="button" onClick={() => handleQuickReaction(post,emoji)} aria-label={emoji} title={emoji} className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-1 text-[11px] cursor-pointer ${postReactionState[post.id]?.reaction === emoji ? 'bg-[#A855F7]/20 ring-1 ring-[#A855F7]/50' : 'hover:bg-slate-100 dark:hover:bg-white/10'}`}><span>{emoji}</span>{(postReactionState[post.id]?.counts?.[emoji] || 0) > 0 && <span className="text-[9px]">{postReactionState[post.id].counts[emoji]}</span>}</button>)}
+                        </div>
 
                         {post.allowComments !== false && (
                           <button
