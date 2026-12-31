@@ -1154,6 +1154,7 @@ private fun ReelPageItem(
 
             UserBadgesRow(
                 isVip = video.authorIsVip,
+                isCelebrityVerified = video.authorIsCelebrityVerified,
                 platforms = video.authorPlatforms,
                 maxPlatforms = 3,
                 isSpecialFollower = video.isSpecialFollower,
