@@ -1,6 +1,7 @@
 import {
   Ban,
   BarChart3,
+  Bookmark,
   Award,
   Flame,
   Sparkles,
@@ -204,6 +205,7 @@ export function AuthProfileView({
     drafts: Array<{id: string; title: string; game_id: string; updated_at: string}>;
   } | null>(null);
   const [savedVideos, setSavedVideos] = useState<Array<{id: string; title: string; game_name: string}>>([]);
+  const [savedPosts, setSavedPosts] = useState<Array<{id:string; content:string; media_url?:string; game_name?:string; display_name?:string; username?:string}>>([]);
   const [myReposts, setMyReposts] = useState<Array<{id: string; target_type: string; target_id: string; created_at: string; title?: string; caption?: string; media_url?: string; cover_url?: string; game_name?: string; original_username?: string; original_display_name?: string}>>([]);
   const [gamification, setGamification] = useState<{
     xp: number; level: number; dailyStreak: number; claimedToday: boolean;
@@ -295,12 +297,13 @@ export function AuthProfileView({
     }
 
     try {
-      const [statusRes, blocksRes, reqRes, studioRes, savedRes, profRes, sessRes] = await Promise.all([
+      const [statusRes, blocksRes, reqRes, studioRes, savedRes, savedPostsRes, profRes, sessRes] = await Promise.all([
         apiRequest<VipStatusResponse>('/api/vip/status'),
         apiRequest<{blockedUsers: BlockedUserItem[]}>('/api/blocks'),
         apiRequest<{incomingRequests: typeof followRequests; followers: typeof followers}>('/api/follow-requests').catch(() => ({incomingRequests: [], followers: []})),
         apiRequest<typeof studioData>('/api/creator/studio').catch(() => null),
         apiRequest<{videos: typeof savedVideos}>('/api/saved/videos').catch(() => ({videos: []})),
+        apiRequest<{posts: typeof savedPosts}>('/api/saved/posts').catch(() => ({posts: []})),
         apiRequest<{reposts: typeof myReposts}>(`/api/profiles/${encodeURIComponent(user.id)}`).catch(() => ({reposts: []})),
         apiRequest<{sessions: UserSessionItem[]; currentSessionId: string}>('/api/security/sessions').catch(() => ({sessions: [], currentSessionId: ''})),
       ]);
@@ -310,6 +313,7 @@ export function AuthProfileView({
       setFollowers(reqRes.followers || []);
       setStudioData(studioRes);
       setSavedVideos(savedRes.videos || []);
+      setSavedPosts(savedPostsRes.posts || []);
       setMyReposts(profRes.reposts || []);
       setSessions(sessRes.sessions || []);
       setCurrentSessionId(sessRes.currentSessionId || '');
@@ -1329,6 +1333,12 @@ export function AuthProfileView({
             {profileSection === 'edit' && (
               <form onSubmit={handleSaveProfile} className="space-y-4">
                 {error && <p className="text-xs text-[#F43F5E]">{error}</p>}
+
+                <div className="space-y-2">
+                  <h3 className="text-xs font-bold text-slate-900 dark:text-white">{language === 'ar' ? 'المنشورات المحفوظة' : 'Saved posts'} ({savedPosts.length})</h3>
+                  {savedPosts.map((post) => <div key={post.id} className="rounded-xl border border-slate-200 dark:border-white/10 p-3 text-xs"><div className="font-semibold line-clamp-2">{post.content || (language === 'ar' ? 'منشور بصورة' : 'Image post')}</div><div className="mt-1 text-[10px] text-slate-500">{post.game_name || ''} · @{post.username || ''}</div></div>)}
+                  {savedPosts.length === 0 && <p className="text-[11px] text-slate-500">{language === 'ar' ? 'احفظ أي منشور لتجده هنا.' : 'Save any post to find it here.'}</p>}
+                </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
