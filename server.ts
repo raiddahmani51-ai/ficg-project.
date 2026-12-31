@@ -2260,7 +2260,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
     const allowRepost = body.allowRepost === false ? 0 : 1;
     const extractedTags = Array.from(new Set((content.match(/#[\p{L}\p{N}_]+/gu) || []).slice(0, 8)));
 
-    if (content.length < 3 || content.length > 1000) {
+    if ((content.length < 3 && !mediaUrl) || content.length > 1000) {
       res.status(400).json({
         error: 'محتوى المنشور يجب أن يكون بين 3 و1000 حرف',
         errorCode: 'ERR_POST_LENGTH',
