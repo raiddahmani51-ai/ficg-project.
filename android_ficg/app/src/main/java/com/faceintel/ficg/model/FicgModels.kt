@@ -627,8 +627,7 @@ data class CosmeticItem(
     val vipRequired: Boolean,
     val previewColor: String,
     val unlocked: Boolean,
-    val equipped: Boolean,
-    val celebrityOnly: Boolean = false
+    val equipped: Boolean
 )
 
 data class ProfileTheme(
