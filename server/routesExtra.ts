@@ -1974,6 +1974,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
       challenges,
       cosmetics,
       userStats,
+      profileTheme,
       xp: userStats ? Number(userStats.xp || 0) : 0,
       level: userLevel,
       dailyStreak: userStats ? Number(userStats.dailyStreak || 0) : 0,
