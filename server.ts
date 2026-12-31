@@ -863,6 +863,7 @@ function mapPostRow(r: Record<string, unknown>, likedSet?: Set<string>) {
     authorAccountType: String(r.account_type || (isChild ? 'child' : 'personal')),
     authorIsVip: Boolean(r.is_vip),
     authorIsCelebrityVerified: Boolean(r.is_celebrity_verified),
+    authorIsCreator: Boolean(r.author_is_creator),
     authorLevel: Number(r.level || 1),
     authorPlatforms: parsePlatformsJson(r.platforms_json),
     gameId: String(r.game_id),
@@ -2025,7 +2026,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
 
     const postRows = db
       .prepare(
-        `SELECT p.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, u.is_celebrity_verified, u.level, u.platforms_json, u.country_name, g.name as game_name
+        `SELECT p.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, u.is_celebrity_verified, (EXISTS (SELECT 1 FROM community_posts cp WHERE cp.author_id = u.id AND cp.moderation_status = 'active') OR EXISTS (SELECT 1 FROM short_videos cv WHERE cv.author_id = u.id AND cv.moderation_status = 'active')) AS author_is_creator, u.level, u.platforms_json, u.country_name, g.name as game_name
          FROM community_posts p
          JOIN users u ON u.id = p.author_id
          LEFT JOIN games g ON g.id = p.game_id
@@ -2041,7 +2042,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
 
     const videoRows = db
       .prepare(
-        `SELECT v.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_vip, u.is_celebrity_verified, u.level, u.platforms_json, g.name as game_name
+        `SELECT v.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_vip, u.is_celebrity_verified, (EXISTS (SELECT 1 FROM community_posts cp WHERE cp.author_id = u.id AND cp.moderation_status = 'active') OR EXISTS (SELECT 1 FROM short_videos cv WHERE cv.author_id = u.id AND cv.moderation_status = 'active')) AS author_is_creator, u.level, u.platforms_json, g.name as game_name
          FROM short_videos v
          JOIN users u ON u.id = v.author_id
          LEFT JOIN games g ON g.id = v.game_id
@@ -2205,7 +2206,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
     const whereSql = `WHERE ${whereClauses.join(' AND ')}`;
     const rows = db
       .prepare(
-        `SELECT p.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, u.is_celebrity_verified, u.level, u.platforms_json, u.country_name, g.name as game_name
+        `SELECT p.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, u.is_celebrity_verified, (EXISTS (SELECT 1 FROM community_posts cp WHERE cp.author_id = u.id AND cp.moderation_status = 'active') OR EXISTS (SELECT 1 FROM short_videos cv WHERE cv.author_id = u.id AND cv.moderation_status = 'active')) AS author_is_creator, u.level, u.platforms_json, u.country_name, g.name as game_name
          FROM community_posts p
          JOIN users u ON u.id = p.author_id
          LEFT JOIN games g ON g.id = p.game_id
@@ -2526,7 +2527,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
     const whereSql = `WHERE ${whereClauses.join(' AND ')}`;
     const rows = db
       .prepare(
-        `SELECT v.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, u.is_celebrity_verified, u.level, u.platforms_json, g.name as game_name
+        `SELECT v.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, u.is_celebrity_verified, (EXISTS (SELECT 1 FROM community_posts cp WHERE cp.author_id = u.id AND cp.moderation_status = 'active') OR EXISTS (SELECT 1 FROM short_videos cv WHERE cv.author_id = u.id AND cv.moderation_status = 'active')) AS author_is_creator, u.level, u.platforms_json, g.name as game_name
          FROM short_videos v
          JOIN users u ON u.id = v.author_id
          LEFT JOIN games g ON g.id = v.game_id
