@@ -1222,6 +1222,7 @@ export function ReelsView({
                           <span className="truncate text-sm font-bold drop-shadow">
                             @{video.authorUsername || video.authorDisplayName}
                           </span>
+                          {video.authorIsCelebrityVerified && <span className="inline-flex items-center gap-1 rounded-md border border-sky-500/40 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-bold text-sky-600 dark:text-sky-300">✓ Verified</span>}
                           {video.authorIsVip && (
                             <BadgeCheck className="h-4 w-4 shrink-0 text-[#38BDF8] fill-[#38BDF8]/20" />
                           )}
