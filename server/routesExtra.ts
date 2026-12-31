@@ -1853,8 +1853,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
           profileTheme,
           xpNotice: 'نقاط XP تفتح مكافآت تجميلية داخل المنصة فقط ولا تُحوّل إلى أموال.',
         };
-      }
-      // Repair historical accounts too: unlock every non-seasonal item already earned by level.
+        // Repair historical accounts too: unlock every non-seasonal item already earned by level.
       // Previously this happened only when XP was granted, so users whose level predated the catalog
       // (or whose catalog was seeded later) could see an empty cosmetics shelf forever.
       const eligibleCosmetics = db
@@ -1880,6 +1879,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
           .prepare('SELECT action_key FROM xp_ledger WHERE user_id = ? AND created_at LIKE ?')
           .all(session.userId, `${todayPrefix}%`) as {action_key: string}[]
       ).map((r) => r.action_key);
+      }
     }
 
     const joinedChallengeIds = new Set<string>(
