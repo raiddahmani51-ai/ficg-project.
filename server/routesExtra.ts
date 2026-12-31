@@ -1697,6 +1697,36 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     }
   });
 
+  app.get('/api/saved/posts', (req, res) => {
+    const session = requireAuth(req, res);
+    if (!session) return;
+    const posts = db.prepare(
+      `SELECT sp.created_at AS saved_at, p.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.is_vip, g.name AS game_name
+       FROM saved_posts sp JOIN community_posts p ON p.id = sp.post_id
+       JOIN users u ON u.id = p.author_id LEFT JOIN games g ON g.id = p.game_id
+       WHERE sp.user_id = ? ORDER BY sp.created_at DESC LIMIT 100`
+    ).all(session.userId) as Array<Record<string, unknown>>;
+    res.json({posts});
+  });
+
+  app.post('/api/saved/posts', (req, res) => {
+    const session = requireAuth(req, res);
+    if (!session) return;
+    const postId = String((req.body as Record<string, unknown>)?.postId || '').trim();
+    if (!postId || postId.length > 128) { res.status(400).json({error: 'معرّف المنشور غير صالح'}); return; }
+    const post = db.prepare('SELECT id, author_id FROM community_posts WHERE id = ?').get(postId) as {id:string;author_id:string}|undefined;
+    if (!post) { res.status(404).json({error: 'المنشور غير موجود'}); return; }
+    if (!h.canViewUserContent(session.userId, post.author_id)) { res.status(403).json({error: 'غير مصرح بحفظ هذا المنشور'}); return; }
+    const exists = db.prepare('SELECT 1 FROM saved_posts WHERE user_id = ? AND post_id = ?').get(session.userId, postId);
+    if (exists) {
+      db.prepare('DELETE FROM saved_posts WHERE user_id = ? AND post_id = ?').run(session.userId, postId);
+      res.json({saved: false});
+    } else {
+      db.prepare('INSERT INTO saved_posts (user_id, post_id, created_at) VALUES (?, ?, ?)').run(session.userId, postId, new Date().toISOString());
+      res.json({saved: true});
+    }
+  });
+
   app.get('/api/sounds', (_req, res) => {
     const sounds = db.prepare('SELECT * FROM sounds WHERE is_licensed = 1 ORDER BY uses_count DESC').all();
     res.json({sounds});
