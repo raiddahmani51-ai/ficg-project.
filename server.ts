@@ -545,6 +545,7 @@ function sanitizeUser(row: DbUserRow | Record<string, unknown>) {
   const vip = resolveServerVerifiedVip(id);
   const minor = isRowMinor(r);
   const profileTheme = safeParseJson<Record<string, unknown>>(r.profile_theme_json, {});
+  if (!Boolean(r.is_celebrity_verified)) profileTheme.bgThemeId = '';
   return {
     id,
     username: String(r.username),
