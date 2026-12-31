@@ -307,6 +307,15 @@ class FicgApiClient(private val store: SecureTokenStore) {
         parseUser(meObj)
     }
 
+    suspend fun updateAvatar(mimeType: String, base64: String): UserProfile = withContext(Dispatchers.IO) {
+        val body = JSONObject().apply {
+            put("mimeType", mimeType)
+            put("base64", base64)
+        }
+        val obj = executeJson("POST", "/api/profile/avatar", body)
+        parseUser(obj.getJSONObject("user"))
+    }
+
     suspend fun updateProfile(
         displayName: String,
         countryCode: String,
@@ -1661,6 +1670,7 @@ class FicgApiClient(private val store: SecureTokenStore) {
             vipPlanCode = if (u.isNull("vipPlanCode")) null else u.optString("vipPlanCode"),
             vipExpiresAt = if (u.isNull("vipExpiresAt")) null else u.optString("vipExpiresAt"),
             avatarColor = u.optString("avatarColor", "#EC4899"),
+            avatarUrl = u.optString("avatarUrl", ""),
             bio = u.optString("bio"),
             xp = u.optInt("xp", 0),
             level = u.optInt("level", 1),
