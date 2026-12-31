@@ -1651,8 +1651,8 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     const session = requireAuth(req, res);
     if (!session) return;
     const existing = db
-      .prepare('SELECT id, user_id FROM video_drafts WHERE id = ?')
-      .get(req.params.id) as {id: string; user_id: string} | undefined;
+      .prepare('SELECT id, user_id, server_media_url FROM video_drafts WHERE id = ?')
+      .get(req.params.id) as {id: string; user_id: string; server_media_url: string} | undefined;
     if (!existing) {
       res.status(404).json({error: 'المسودة غير موجودة'});
       return;
@@ -1662,6 +1662,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
       return;
     }
     db.prepare('DELETE FROM video_drafts WHERE id = ? AND user_id = ?').run(existing.id, session.userId);
+    if (existing.server_media_url) h.safeCleanupUnusedMedia(existing.server_media_url, existing.user_id);
     res.json({ok: true});
   });
 
