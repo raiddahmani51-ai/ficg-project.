@@ -628,7 +628,6 @@ data class CosmeticItem(
     val previewColor: String,
     val unlocked: Boolean,
     val equipped: Boolean,
-    val celebrityOnly: Boolean = false
 )
 
 data class ProfileTheme(
