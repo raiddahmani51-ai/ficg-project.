@@ -741,25 +741,6 @@ fun HomeScreen(
                         }
                     }
 
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        listOf("❤️", "🔥", "😂", "😮").forEach { emoji ->
-                            val selected = postReactions[post.id] == emoji
-                            val count = postReactionCounts[post.id]?.get(emoji) ?: 0
-                            TextButton(
-                                onClick = {
-                                    if (user == null) { onNavigateToAuth(); return@TextButton }
-                                    coroutine.launch {
-                                        runCatching { api.togglePostReaction(post.id, emoji) }.onSuccess { result ->
-                                            postReactions = if (result.first.isBlank()) postReactions - post.id else postReactions + (post.id to result.first)
-                                            postReactionCounts = postReactionCounts + (post.id to result.second)
-                                        }
-                                    }
-                                },
-                                colors = ButtonDefaults.textButtonColors(contentColor = if (selected) FicgPink else FicgMuted),
-                                contentPadding = PaddingValues(horizontal = 5.dp, vertical = 2.dp)
-                            ) { Text("$emoji" + if (count > 0) " $count" else "", fontSize = 11.sp) }
-                        }
-                    }
                 }
             }
         }
