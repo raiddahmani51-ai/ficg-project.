@@ -59,13 +59,32 @@ export async function getUploadedMedia(filename: string): Promise<{buffer: Buffe
   if (!files) return null;
 
   const key = 'uploads/' + filename;
-  if (!await files.exists(key)) return null;
+  if (files) {
+    if (!await files.exists(key)) return null;
+    const file = await files.download(key);
+    return {
+      buffer: Buffer.from(await file.arrayBuffer()),
+      mimeType: file.contentType || 'application/octet-stream',
+    };
+  }
 
-  const file = await files.download(key);
-  return {
-    buffer: Buffer.from(await file.arrayBuffer()),
-    mimeType: file.contentType || 'application/octet-stream',
-  };
+  // External object storage uploads use MEDIA_OBJECT_PUBLIC_URL as their read base.
+  const objectPublicBase = (process.env.MEDIA_OBJECT_PUBLIC_URL || '').trim();
+  if (objectPublicBase) {
+    const objectAuthHeader = (process.env.MEDIA_OBJECT_AUTH_TOKEN || '').trim();
+    const headers: Record<string, string> = {};
+    if (objectAuthHeader) headers.Authorization = `Bearer ${objectAuthHeader}`;
+    const base = objectPublicBase.endsWith('/') ? objectPublicBase.slice(0, -1) : objectPublicBase;
+    const response = await fetch(`${base}/${encodeURIComponent(filename)}`, {headers});
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error('OBJECT_STORAGE_DOWNLOAD_FAILED');
+    return {
+      buffer: Buffer.from(await response.arrayBuffer()),
+      mimeType: response.headers.get('content-type') || 'application/octet-stream',
+    };
+  }
+
+  return null;
 }
 
 export interface MediaUploadResult {
