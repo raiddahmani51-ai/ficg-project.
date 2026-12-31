@@ -32,7 +32,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import {FormEvent, useEffect, useState} from 'react';
+import {FormEvent, useEffect, useRef, useState} from 'react';
 import {
   getLanguageDir,
   getTranslations,
@@ -147,6 +147,21 @@ export function HomeFeedView({
   const [selectedGameFilter, setSelectedGameFilter] = useState('all');
   const [feedSectionFilter, setFeedSectionFilter] = useState<'all' | 'news' | 'community' | 'videos'>('all');
   const [previewVideos, setPreviewVideos] = useState<ShortVideo[]>([]);
+  const [newPostsCount, setNewPostsCount] = useState(0);
+  const knownPostIdsRef = useRef<string[] | null>(null);
+
+  useEffect(() => {
+    const currentIds = posts.map((post) => post.id);
+    if (currentIds.length === 0) return;
+    if (knownPostIdsRef.current === null) {
+      knownPostIdsRef.current = currentIds;
+      return;
+    }
+    const known = new Set(knownPostIdsRef.current);
+    const incoming = currentIds.filter((id) => !known.has(id)).length;
+    if (incoming > 0) setNewPostsCount((count) => count + incoming);
+    knownPostIdsRef.current = Array.from(new Set([...knownPostIdsRef.current, ...currentIds]));
+  }, [posts]);
 
   useEffect(() => {
     if (!user || !navigator.onLine) { setSavedPostIds({}); return; }
@@ -569,6 +584,13 @@ export function HomeFeedView({
           <span>{t.syncNow}</span>
         </button>
       </div>
+
+      {newPostsCount > 0 && (
+        <button type="button" onClick={() => { setNewPostsCount(0); window.scrollTo({top: 0, behavior: 'smooth'}); }} className="sticky top-3 z-30 mx-auto flex items-center gap-2 rounded-full border border-[#A855F7]/40 bg-[#21113D] px-4 py-2 text-xs font-bold text-white shadow-lg">
+          <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+          {language === 'ar' ? `${newPostsCount} منشور جديد — اعرض الجديد` : `${newPostsCount} new posts — show latest`}
+        </button>
+      )}
 
       {/* Hero Banner Matching FICG Reference Identity */}
       <section className="relative overflow-hidden rounded-3xl border border-slate-200 dark:border-[#9333EA]/35 bg-white dark:bg-[#07040E] shadow-xl dark:shadow-[0_0_45px_-16px_rgba(236,72,153,0.45)]">
