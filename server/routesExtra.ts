@@ -218,11 +218,45 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
         )
         .all(ownerId) as Record<string, unknown>[];
 
-      reposts = db
+      const repostRows = db
         .prepare(
-          `SELECT r.* FROM reposts r WHERE r.user_id = ? ORDER BY r.created_at DESC LIMIT 20`
+          `SELECT
+             r.id, r.target_type, r.target_id, r.created_at,
+             COALESCE(v.author_id, p.author_id, '') AS original_author_id,
+             COALESCE(v.title, p.content, '') AS content_title,
+             COALESCE(v.caption, '') AS caption,
+             COALESCE(v.video_url, p.media_url, '') AS media_url,
+             COALESCE(v.cover_url, '') AS cover_url,
+             COALESCE(v.game_id, p.game_id, '') AS game_id,
+             COALESCE(g.name, '') AS game_name,
+             COALESCE(u.username, '') AS original_username,
+             COALESCE(u.display_name, '') AS original_display_name,
+             COALESCE(u.avatar_url, '') AS original_avatar_url
+           FROM reposts r
+           LEFT JOIN short_videos v ON r.target_type = 'video' AND v.id = r.target_id AND v.moderation_status = 'active'
+           LEFT JOIN community_posts p ON r.target_type = 'post' AND p.id = r.target_id AND p.moderation_status = 'active'
+           LEFT JOIN games g ON g.id = COALESCE(v.game_id, p.game_id)
+           LEFT JOIN users u ON u.id = COALESCE(v.author_id, p.author_id)
+           WHERE r.user_id = ?
+           ORDER BY r.created_at DESC LIMIT 20`
         )
         .all(ownerId) as Record<string, unknown>[];
+      reposts = repostRows
+        .filter((r) => Boolean(r.original_author_id) && h.canViewUserContent(session?.userId, String(r.original_author_id)))
+        .map((r) => ({
+          id: String(r.id),
+          target_type: String(r.target_type),
+          target_id: String(r.target_id),
+          created_at: String(r.created_at),
+          title: String(r.content_title || ''),
+          caption: String(r.caption || ''),
+          media_url: String(r.media_url || ''),
+          cover_url: String(r.cover_url || ''),
+          game_name: String(r.game_name || ''),
+          original_username: String(r.original_username || ''),
+          original_display_name: String(r.original_display_name || ''),
+          original_avatar_url: String(r.original_avatar_url || ''),
+        }));
 
       highlights = (
         db
