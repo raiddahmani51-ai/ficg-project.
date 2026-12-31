@@ -2037,7 +2037,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
 
     const videoRows = db
       .prepare(
-        `SELECT v.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_vip, u.is_celebrity_verified, (EXISTS (SELECT 1 FROM community_posts cp WHERE cp.author_id = u.id AND cp.moderation_status = 'active') OR EXISTS (SELECT 1 FROM short_videos cv WHERE cv.author_id = u.id AND cv.moderation_status = 'active')) AS author_is_creator, u.level, u.platforms_json, g.name as game_name
+        `SELECT v.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_vip, (EXISTS (SELECT 1 FROM community_posts cp WHERE cp.author_id = u.id AND cp.moderation_status = 'active') OR EXISTS (SELECT 1 FROM short_videos cv WHERE cv.author_id = u.id AND cv.moderation_status = 'active')) AS author_is_creator, u.level, u.platforms_json, g.name as game_name
          FROM short_videos v
          JOIN users u ON u.id = v.author_id
          LEFT JOIN games g ON g.id = v.game_id
