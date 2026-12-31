@@ -2038,13 +2038,13 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
         res.status(404).json({error: 'العنصر التجميلي غير موجود'});
         return;
       }
-      let unlocked = db.prepare('SELECT 1 FROM user_cosmetics WHERE user_id = ? AND cosmetic_id = ?').get(session.userId, cosId);
+      const existingUnlock = db.prepare('SELECT 1 FROM user_cosmetics WHERE user_id = ? AND cosmetic_id = ?').get(session.userId, cosId);
+      const earnedByLevel = !cos.is_seasonal && Number(u.level || 1) >= Number(cos.min_level || 1);
       // Restore level-earned cosmetics for older accounts even if the overview endpoint was never opened.
-      if (!unlocked && !cos.is_seasonal && Number(u.level || 1) >= Number(cos.min_level || 1)) {
+      if (!existingUnlock && earnedByLevel) {
         db.prepare('INSERT OR IGNORE INTO user_cosmetics (user_id, cosmetic_id, unlocked_at) VALUES (?, ?, ?)').run(session.userId, cosId, new Date().toISOString());
-        unlocked = true;
       }
-      if (!unlocked) {
+      if (!existingUnlock && !earnedByLevel) {
         res.status(403).json({error: 'يجب فتح هذا التزيين أولاً عبر XP أو مكافأة الموسم'});
         return;
       }
