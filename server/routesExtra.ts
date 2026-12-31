@@ -2012,21 +2012,24 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     if (body.cosmeticId !== undefined) {
       const cosId = String(body.cosmeticId || '').trim();
       const cos = db
-        .prepare('SELECT id, kind FROM cosmetics_catalog WHERE id = ?')
-        .get(cosId) as {id: string; kind: string} | undefined;
+        .prepare('SELECT id, kind, min_level, is_seasonal FROM cosmetics_catalog WHERE id = ?')
+        .get(cosId) as {id: string; kind: string; min_level: number; is_seasonal: number} | undefined;
       if (!cos) {
         res.status(404).json({error: 'العنصر التجميلي غير موجود'});
         return;
       }
-      const unlocked = db.prepare('SELECT 1 FROM user_cosmetics WHERE user_id = ? AND cosmetic_id = ?').get(session.userId, cosId);
+      let unlocked = db.prepare('SELECT 1 FROM user_cosmetics WHERE user_id = ? AND cosmetic_id = ?').get(session.userId, cosId);
+      // Restore level-earned cosmetics for older accounts even if the overview endpoint was never opened.
+      if (!unlocked && !cos.is_seasonal && Number(u.level || 1) >= Number(cos.min_level || 1)) {
+        db.prepare('INSERT OR IGNORE INTO user_cosmetics (user_id, cosmetic_id, unlocked_at) VALUES (?, ?, ?)').run(session.userId, cosId, new Date().toISOString());
+        unlocked = true;
+      }
       if (!unlocked) {
         res.status(403).json({error: 'يجب فتح هذا التزيين أولاً عبر XP أو مكافأة الموسم'});
         return;
       }
       if (cos.kind === 'frame') {
         nextFrameId = cos.id;
-      } else if (cos.kind === 'cover') {
-        nextCoverId = cos.id;
       } else if (cos.kind === 'cover') {
         nextCoverId = cos.id;
       } else if (cos.kind === 'badge') {
