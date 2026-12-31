@@ -481,6 +481,7 @@ fun HomeScreen(
                                 }
                                 UserBadgesRow(
                                     isVip = post.authorIsVip,
+                                    isCelebrityVerified = post.authorIsCelebrityVerified,
                                     platforms = post.authorPlatforms,
                                     isSpecialFollower = post.isSpecialFollower,
                                     isCreator = post.authorIsCreator,
