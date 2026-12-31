@@ -2212,7 +2212,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
          JOIN users u ON u.id = p.author_id
          LEFT JOIN games g ON g.id = p.game_id
          ${whereSql}
-         ORDER BY p.created_at DESC
+         ORDER BY p.is_pinned DESC, p.created_at DESC
          LIMIT 50`
       )
       .all(...params) as Record<string, unknown>[];
