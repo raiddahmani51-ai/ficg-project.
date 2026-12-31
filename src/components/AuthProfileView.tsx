@@ -1201,7 +1201,7 @@ export function AuthProfileView({
               </button>
             </div>
 
-            {user.profileTheme?.coverId && <div aria-label={language === 'ar' ? 'غلاف الملف الشخصي' : 'Profile cover'} className="h-24 sm:h-32 -mx-2 rounded-2xl border border-white/10 bg-gradient-to-r from-[#312E81] via-[#7C3AED] to-[#BE185D]" style={{backgroundImage: user.profileTheme.coverId === 'cover-vice-horizon' ? "linear-gradient(90deg,rgba(20,10,45,.25),rgba(20,10,45,.35)),url('${viceHorizonCover}')" : user.profileTheme.coverId === 'cover-citadel-glow' ? "linear-gradient(90deg,rgba(20,10,45,.25),rgba(20,10,45,.35)),url('${citadelGlowCover}')" : undefined, backgroundSize:'cover', backgroundPosition:'center'}} />}
+            {user.profileTheme?.coverId && <div aria-label={language === 'ar' ? 'غلاف الملف الشخصي' : 'Profile cover'} className="h-24 sm:h-32 -mx-2 rounded-2xl border border-white/10 bg-gradient-to-r from-[#312E81] via-[#7C3AED] to-[#BE185D]" style={{backgroundImage: user.profileTheme.coverId === 'cover-vice-horizon' ? `linear-gradient(90deg,rgba(20,10,45,.25),rgba(20,10,45,.35)),url('${viceHorizonCover}')` : user.profileTheme.coverId === 'cover-citadel-glow' ? `linear-gradient(90deg,rgba(20,10,45,.25),rgba(20,10,45,.35)),url('${citadelGlowCover}')` : undefined, backgroundSize:'cover', backgroundPosition:'center'}} />}
 
             {/* Centered Neon Profile Showcase (Matching Reference #2) */}
             <div className="flex flex-col items-center text-center space-y-4 pb-6 border-b border-slate-200 dark:border-white/10">
@@ -1349,6 +1349,19 @@ export function AuthProfileView({
                 );
               })}
             </div>
+
+            <section className="rounded-2xl border border-[#9333EA]/30 bg-gradient-to-br from-[#21113D] via-[#170D2A] to-[#3A1237] p-4 text-white shadow-[0_10px_30px_-18px_rgba(168,85,247,.8)]">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 text-sm font-extrabold"><Award className="h-4 w-4 text-[#F0ABFC]" />{language === 'ar' ? 'مستوى اللاعب والتزيينات' : 'Player level & cosmetics'}</div>
+                  <div className="mt-1 text-[11px] text-white/70">{language === 'ar' ? 'اجمع XP وافتح إطارات وأغلفة وثيمات وشارات.' : 'Earn XP to unlock frames, covers, themes and badges.'}</div>
+                </div>
+                <button type="button" onClick={() => setProfileSection('rewards')} className="shrink-0 rounded-lg bg-white/15 px-3 py-2 text-[11px] font-bold hover:bg-white/25">{language === 'ar' ? 'افتح المركز' : 'Open hub'}</button>
+              </div>
+              <div className="mt-4 flex items-center justify-between text-xs"><span>LEVEL {gamification?.level ?? user.level ?? 1}</span><span>{gamification?.xp ?? user.xp ?? 0} XP</span></div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-black/35"><div className="h-full rounded-full bg-gradient-to-r from-[#C4B5FD] to-[#F9A8D4]" style={{width: `${Math.max(0, Math.min(100, (gamification?.xp ?? user.xp ?? 0) % 100))}%`}} /></div>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-white/75"><span>{language === 'ar' ? 'سلسلة الدخول' : 'Daily streak'}: 🔥 {gamification?.dailyStreak ?? user.dailyStreak ?? 0}</span><span>{gamificationLoading ? (language === 'ar' ? 'جارٍ التحميل…' : 'Loading…') : gamificationError ? (language === 'ar' ? 'تعذر الاتصال بمركز XP' : 'XP hub unavailable') : `${gamification?.cosmetics?.length ?? 0} ${language === 'ar' ? 'تزيينات' : 'cosmetics'}`}</span></div>
+            </section>
 
             {profileSection === 'edit' && (
               <form onSubmit={handleSaveProfile} className="space-y-4">
