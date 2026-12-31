@@ -613,6 +613,7 @@ fun ProfileAuthScreen(
                                     Text("@${user.username} · Lv.${user.level} (${user.xp} XP)", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     UserBadgesRow(
                                         isVip = vipFrame,
+                                        isCelebrityVerified = user.isCelebrityVerified,
                                         platforms = user.platforms,
                                         accountType = user.accountType,
                                         level = user.level,
