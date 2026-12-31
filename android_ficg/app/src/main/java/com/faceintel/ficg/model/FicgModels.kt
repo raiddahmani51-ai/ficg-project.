@@ -728,3 +728,15 @@ data class SyncManifest(
     val lastWeeklyPublishedAt: String,
     val lastClientSyncedAt: String = ""
 )
+
+
+data class ProfileRepost(
+    val id: String,
+    val targetType: String,
+    val targetId: String,
+    val title: String,
+    val caption: String,
+    val gameName: String,
+    val originalUsername: String,
+    val originalDisplayName: String
+)
