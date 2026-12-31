@@ -559,6 +559,7 @@ function sanitizeUser(row: DbUserRow | Record<string, unknown>) {
     platforms: parsePlatformsJson(r.platforms_json),
     isMinor: minor,
     isVip: vip.isVip,
+    isCelebrityVerified: Boolean(r.is_celebrity_verified),
     vipPlanCode: vip.planCode,
     vipExpiresAt: vip.expiresAt,
     avatarColor: String(r.avatar_color || '#EC4899'),
@@ -861,6 +862,7 @@ function mapPostRow(r: Record<string, unknown>, likedSet?: Set<string>) {
     authorAvatarUrl: String(r.avatar_url || ''),
     authorAccountType: String(r.account_type || (isChild ? 'child' : 'personal')),
     authorIsVip: Boolean(r.is_vip),
+    authorIsCelebrityVerified: Boolean(r.is_celebrity_verified),
     authorLevel: Number(r.level || 1),
     authorPlatforms: parsePlatformsJson(r.platforms_json),
     gameId: String(r.game_id),
@@ -2022,7 +2024,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
 
     const postRows = db
       .prepare(
-        `SELECT p.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, u.level, u.platforms_json, u.country_name, g.name as game_name
+        `SELECT p.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, u.is_celebrity_verified, u.level, u.platforms_json, u.country_name, g.name as game_name
          FROM community_posts p
          JOIN users u ON u.id = p.author_id
          LEFT JOIN games g ON g.id = p.game_id
@@ -2038,7 +2040,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
 
     const videoRows = db
       .prepare(
-        `SELECT v.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_vip, u.level, u.platforms_json, g.name as game_name
+        `SELECT v.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_vip, u.is_celebrity_verified, u.level, u.platforms_json, g.name as game_name
          FROM short_videos v
          JOIN users u ON u.id = v.author_id
          LEFT JOIN games g ON g.id = v.game_id
@@ -2202,7 +2204,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
     const whereSql = `WHERE ${whereClauses.join(' AND ')}`;
     const rows = db
       .prepare(
-        `SELECT p.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, u.level, u.platforms_json, u.country_name, g.name as game_name
+        `SELECT p.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, u.is_celebrity_verified, u.level, u.platforms_json, u.country_name, g.name as game_name
          FROM community_posts p
          JOIN users u ON u.id = p.author_id
          LEFT JOIN games g ON g.id = p.game_id
@@ -2523,7 +2525,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
     const whereSql = `WHERE ${whereClauses.join(' AND ')}`;
     const rows = db
       .prepare(
-        `SELECT v.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, u.level, u.platforms_json, g.name as game_name
+        `SELECT v.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, u.is_celebrity_verified, u.level, u.platforms_json, g.name as game_name
          FROM short_videos v
          JOIN users u ON u.id = v.author_id
          LEFT JOIN games g ON g.id = v.game_id
