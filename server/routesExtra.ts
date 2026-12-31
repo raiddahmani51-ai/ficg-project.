@@ -1775,7 +1775,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
       return;
     }
     const verified = (req.body as Record<string, unknown>)?.verified === true ? 1 : 0;
-    const target = db.prepare('SELECT id FROM users WHERE id = ?').get(req.params.id) as {id: string} | undefined;
+    const target = db.prepare('SELECT id FROM users WHERE id = ? OR lower(username) = ?').get(req.params.id, req.params.id.toLowerCase()) as {id: string} | undefined;
     if (!target) {
       res.status(404).json({error: 'الحساب غير موجود'});
       return;
