@@ -577,7 +577,7 @@ fun ProfileAuthScreen(
                                 ) {
                                     if (user.avatarUrl.isNotBlank()) {
                                         AsyncImage(
-                                            model = user.avatarUrl,
+                                            model = api.resolveMediaUrl(user.avatarUrl),
                                             contentDescription = if (language == "ar") "صورة الملف الشخصي" else "Profile photo",
                                             modifier = Modifier.fillMaxSize().clip(CircleShape)
                                         )
