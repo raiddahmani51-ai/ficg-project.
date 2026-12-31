@@ -64,10 +64,9 @@ export const SEED_COSMETICS = [
     previewValue: '#130F21',
     minLevel: 1,
     isSeasonal: 0,
-    celebrityOnly: 1,
   },
   {
-    id: 'theme-celebrity-spectrum',
+    id: 'theme-spectrum',
     kind: 'theme',
     code: 'spectrum',
     titleAr: 'ثيم الطيف',
@@ -76,7 +75,6 @@ export const SEED_COSMETICS = [
     previewValue: 'linear-gradient(135deg,#06B6D4,#7C3AED,#EC4899)',
     minLevel: 1,
     isSeasonal: 0,
-    celebrityOnly: 1,
   },
   {
     id: 'badge-season-founder',
