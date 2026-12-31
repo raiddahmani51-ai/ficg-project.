@@ -1855,7 +1855,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
 
     if (session?.userId) {
       const u = db
-        .prepare('SELECT xp, level, daily_streak, last_daily_claim_at, profile_theme_json FROM users WHERE id = ?')
+        .prepare('SELECT xp, level, daily_streak, last_daily_claim_at, profile_theme_json, is_celebrity_verified FROM users WHERE id = ?')
         .get(session.userId) as Record<string, unknown> | undefined;
       if (u) {
         try {
@@ -1863,6 +1863,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
         } catch {
           profileTheme = {};
         }
+        if (!Boolean(u.is_celebrity_verified)) profileTheme.bgThemeId = '';
         userStats = {
           xp: Number(u.xp || 0),
           level: Number(u.level || 1),
