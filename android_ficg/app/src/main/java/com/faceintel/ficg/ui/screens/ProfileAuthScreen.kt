@@ -1,5 +1,11 @@
 package com.faceintel.ficg.ui.screens
 
+import android.util.Base64
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -59,6 +65,34 @@ fun ProfileAuthScreen(
     val s = getStrings(language)
     val extra = getExtraStrings(language)
     val coroutine = rememberCoroutineScope()
+    val context = LocalContext.current
+    var avatarBusy by remember { mutableStateOf(false) }
+    val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null && user != null) {
+            coroutine.launch {
+                avatarBusy = true
+                errorMsg = ""
+                try {
+                    val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+                    if (mime !in listOf("image/jpeg", "image/png", "image/webp")) {
+                        throw ApiException("ERR_UNSUPPORTED_IMAGE_FORMAT", "Unsupported image format")
+                    }
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: throw ApiException("ERR_INVALID_IMAGE", "Could not read image")
+                    if (bytes.size > 8 * 1024 * 1024) throw ApiException("ERR_IMAGE_TOO_LARGE", "Image too large")
+                    val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
+                    val updated = api.updateAvatar(mime, encoded)
+                    onUserChange(updated)
+                    successMsg = if (language == "ar") "تم تحديث صورة الملف الشخصي" else "Profile photo updated"
+                } catch (e: Exception) {
+                    val code = if (e is ApiException) e.errorCode else (e.message ?: "ERR_INVALID_IMAGE")
+                    errorMsg = translateErrorCode(code, language)
+                } finally {
+                    avatarBusy = false
+                }
+            }
+        }
+    }
 
     var mode by remember { mutableStateOf("register") }
     var identifier by remember { mutableStateOf("") }
@@ -532,16 +566,29 @@ fun ProfileAuthScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(54.dp)
+                                        .size(64.dp)
                                         .clip(CircleShape)
                                         .background(parseHexColor(user.avatarColor))
-                                        .then(if (vipFrame) Modifier.border(2.5.dp, FicgGold, CircleShape) else Modifier),
+                                        .then(if (vipFrame) Modifier.border(2.5.dp, FicgGold, CircleShape) else Modifier)
+                                        .clickable(enabled = !avatarBusy) { avatarPicker.launch("image/*") },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(user.displayName.take(2).uppercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                    if (user.avatarUrl.isNotBlank()) {
+                                        AsyncImage(
+                                            model = user.avatarUrl,
+                                            contentDescription = if (language == "ar") "صورة الملف الشخصي" else "Profile photo",
+                                            modifier = Modifier.fillMaxSize().clip(CircleShape)
+                                        )
+                                    } else {
+                                        Text(user.displayName.take(2).uppercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                    }
+                                    if (avatarBusy) {
+                                        CircularProgressIndicator(modifier = Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
+                                    }
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(user.displayName, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                    Text(if (language == "ar") "اضغط على الصورة لتغييرها" else "Tap photo to change", fontSize = 10.sp, color = FicgPink)
                                     Text("@${user.username} · Lv.${user.level} (${user.xp} XP)", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     UserBadgesRow(
                                         isVip = vipFrame,
