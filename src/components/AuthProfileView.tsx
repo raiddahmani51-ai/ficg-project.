@@ -212,6 +212,8 @@ export function AuthProfileView({
     cosmetics: Array<{id: string; kind: string; title: string; minLevel: number; unlocked: boolean; equipped: boolean; previewColor: string}>;
   } | null>(null);
   const [gamificationNotice, setGamificationNotice] = useState('');
+  const [gamificationLoading, setGamificationLoading] = useState(false);
+  const [gamificationError, setGamificationError] = useState('');
   const [sessions, setSessions] = useState<UserSessionItem[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState('');
   const [curPwd, setCurPwd] = useState('');
@@ -328,11 +330,14 @@ export function AuthProfileView({
   }, [loadVipAndSafety]);
 
   useEffect(() => {
-    if (!user || !navigator.onLine) { setGamification(null); return; }
+    if (!user || !navigator.onLine) { setGamification(null); setGamificationLoading(false); return; }
     let active = true;
+    setGamificationLoading(true);
+    setGamificationError('');
     apiRequest<typeof gamification & Record<string, unknown>>('/api/gamification/overview')
-      .then((result) => { if (active) setGamification(result); })
-      .catch(() => { if (active) setGamification(null); });
+      .then((result) => { if (active) { setGamification(result); setGamificationError(''); } })
+      .catch((error) => { if (active) { setGamification(null); setGamificationError(error instanceof Error ? error.message : 'تعذر تحميل التزيينات'); } })
+      .finally(() => { if (active) setGamificationLoading(false); });
     return () => { active = false; };
   }, [user?.id]);
 
@@ -1165,7 +1170,7 @@ export function AuthProfileView({
         /* Active Player Profile + Centered Neon Card + Profile Photo Manager */
         <div className="space-y-8">
           <section
-            className={`rounded-3xl border p-6 sm:p-8 space-y-6 bg-white dark:bg-[#090612] ${
+            className={`rounded-3xl border p-6 sm:p-8 space-y-6 ${user.profileTheme?.bgThemeId === 'theme-obsidian-pro' ? 'bg-[#130F21]' : 'bg-white dark:bg-[#090612]'} ${
               isServerVip
                 ? 'border-[#F59E0B]/60 shadow-[0_0_40px_-12px_rgba(245,158,11,0.45)]'
                 : 'border-slate-200 dark:border-[#9333EA]/40 shadow-[0_0_42px_-14px_rgba(236,72,153,0.42)]'
@@ -1194,12 +1199,15 @@ export function AuthProfileView({
               </button>
             </div>
 
+            {user.profileTheme?.coverId && <div aria-label={language === 'ar' ? 'غلاف الملف الشخصي' : 'Profile cover'} className="h-24 sm:h-32 -mx-2 rounded-2xl border border-white/10 bg-gradient-to-r from-[#312E81] via-[#7C3AED] to-[#BE185D]" style={{backgroundImage: user.profileTheme.coverId === 'cover-vice-horizon' ? "linear-gradient(90deg,rgba(20,10,45,.25),rgba(20,10,45,.35)),url('/src/assets/images/hero_vice_sunset_1795272301879.jpg')" : user.profileTheme.coverId === 'cover-citadel-glow' ? "linear-gradient(90deg,rgba(20,10,45,.25),rgba(20,10,45,.35)),url('/src/assets/images/game_sandbox_citadel_1795906642285.jpg')" : undefined, backgroundSize:'cover', backgroundPosition:'center'}} />}
+
             {/* Centered Neon Profile Showcase (Matching Reference #2) */}
             <div className="flex flex-col items-center text-center space-y-4 pb-6 border-b border-slate-200 dark:border-white/10">
               <div className="relative flex flex-col items-center">
                 {isServerVip && (
                   <Crown className="h-6 w-6 text-[#F59E0B] mb-1 drop-shadow-[0_0_10px_rgba(245,158,11,0.75)]" />
                 )}
+                {user.profileTheme?.badgeId && <span className="mb-1 inline-flex items-center gap-1 rounded-full border border-[#F59E0B]/50 bg-[#F59E0B]/10 px-2.5 py-1 text-[10px] font-bold text-[#D97706]"><Award className="h-3 w-3" />{language === 'ar' ? 'شارة مفعّلة' : 'Equipped badge'}</span>}
                 <div className="relative">
                   {user.profileTheme?.frameId && <span aria-hidden="true" className="pointer-events-none absolute -inset-1.5 rounded-full border-[3px] shadow-[0_0_16px_rgba(168,85,247,0.55)]" style={{borderColor: user.profileTheme.frameId === 'frame-cyber-pink' ? '#EC4899' : user.profileTheme.frameId === 'frame-champion-emerald' ? '#10B981' : '#9333EA'}} />}
                   <AvatarBadge
@@ -1641,8 +1649,10 @@ export function AuthProfileView({
                   <button type="button" onClick={async () => { const level = gamification?.level ?? user?.level ?? 1; const xp = gamification?.xp ?? user?.xp ?? 0; const streak = gamification?.dailyStreak ?? user?.dailyStreak ?? 0; const text = `FICG • ${user?.displayName} • Level ${level} • ${xp} XP • ${streak} day streak`; try { const canvas = document.createElement('canvas'); canvas.width = 1200; canvas.height = 630; const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Canvas unavailable'); const bg = ctx.createLinearGradient(0,0,1200,630); bg.addColorStop(0,'#24104A'); bg.addColorStop(1,'#9D174D'); ctx.fillStyle = bg; ctx.fillRect(0,0,1200,630); ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.beginPath(); ctx.roundRect(56,56,1088,518,38); ctx.fill(); ctx.fillStyle = '#F9A8D4'; ctx.font = 'bold 42px sans-serif'; ctx.fillText('FACE INTEL COMMUNITY GAMING',100,150); ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 78px sans-serif'; ctx.fillText((user?.displayName || user?.username || 'FICG PLAYER').slice(0,24),100,285); ctx.font = 'bold 48px sans-serif'; ctx.fillText(`LEVEL ${level}  •  ${xp} XP`,100,390); ctx.font = '36px sans-serif'; ctx.fillText(`🔥 ${streak} DAY STREAK`,100,470); ctx.font = '26px sans-serif'; ctx.fillStyle = '#FBCFE8'; ctx.fillText('PLAY • CREATE • CONNECT',100,535); const blob = await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Image export failed')),'image/png')); const file = new File([blob],'ficg-player-card.png',{type:'image/png'}); if (navigator.share && navigator.canShare?.({files:[file]})) await navigator.share({title:'FICG Player Card',text,files:[file]}); else if (navigator.share) await navigator.share({title:'FICG Player Card',text}); else { await navigator.clipboard?.writeText(text); setGamificationNotice(language === 'ar' ? 'تم نسخ بطاقة اللاعب النصية.' : 'Player card details copied.'); } } catch (e) { if (e instanceof Error && e.name !== 'AbortError') setGamificationNotice(e.message); } }} className="rounded-xl border border-[#A855F7]/40 px-4 py-2 text-xs font-bold text-[#A855F7]">{language === 'ar' ? 'مشاركة بطاقة اللاعب' : 'Share player card'}</button>
                 </div>
                 {gamificationNotice && <p className="text-xs text-emerald-500">{gamificationNotice}</p>}
+                {gamificationLoading && <p className="text-xs text-slate-500">{language === 'ar' ? 'جارٍ تحميل مستوى XP والتزيينات…' : 'Loading XP and cosmetics…'}</p>}
+                {gamificationError && <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-500">{language === 'ar' ? 'تعذر تحميل التزيينات. تحقق من الاتصال ثم أعد فتح الملف الشخصي.' : `Could not load cosmetics: ${gamificationError}`}</div>}
                 <div className="space-y-2"><h3 className="text-sm font-bold">{language === 'ar' ? 'التزيينات المتاحة' : 'Available cosmetics'}</h3>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">{(gamification?.cosmetics || []).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-white/10 p-3"><div className="flex min-w-0 items-center gap-2"><span className="h-8 w-8 shrink-0 rounded-lg border border-white/20" style={{background:item.previewColor.startsWith('#') ? item.previewColor : 'linear-gradient(135deg,#7C3AED,#EC4899)'}}/><div className="min-w-0"><div className="truncate text-xs font-semibold">{item.title}</div><div className="text-[10px] text-slate-500">{item.unlocked ? (language === 'ar' ? 'مفتوح' : 'Unlocked') : `Level ${item.minLevel}`}</div></div></div><button type="button" disabled={!item.unlocked || item.equipped} onClick={async()=>{try{const equipped=await apiRequest<{profileTheme:UserProfile['profileTheme']}>('/api/cosmetics/equip',{method:'POST',body:JSON.stringify({cosmeticId:item.id})});if(user)onUserChange({...user,profileTheme:equipped.profileTheme});const fresh=await apiRequest<typeof gamification & Record<string,unknown>>('/api/gamification/overview');setGamification(fresh);setGamificationNotice(language==='ar'?'تم تفعيل التزيين.':'Cosmetic equipped.');}catch(e){setGamificationNotice(e instanceof Error?e.message:'');}}} className="shrink-0 rounded-lg border border-[#A855F7]/40 px-2.5 py-1.5 text-[10px] font-bold text-[#A855F7] disabled:opacity-40">{item.equipped ? (language === 'ar' ? 'مفعّل' : 'Equipped') : item.unlocked ? (language === 'ar' ? 'تفعيل' : 'Equip') : (language === 'ar' ? 'مقفل' : 'Locked')}</button></div>)}</div>
+                  {(gamification?.cosmetics || []).length === 0 && !gamificationLoading ? <p className="rounded-xl border border-dashed border-slate-300 dark:border-white/15 p-4 text-xs text-slate-500">{language === 'ar' ? 'لا توجد تزيينات متاحة حالياً. سيظهر هنا كل إطار وغلاف وثيم وشارة تفتحها بنقاط XP.' : 'No cosmetics are available yet. Frames, covers, themes and badges unlocked with XP will appear here.'}</p> : <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">{(gamification?.cosmetics || []).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-white/10 p-3"><div className="flex min-w-0 items-center gap-2"><span className="h-8 w-8 shrink-0 rounded-lg border border-white/20" style={{background:item.previewColor.startsWith('#') ? item.previewColor : 'linear-gradient(135deg,#7C3AED,#EC4899)'}}/><div className="min-w-0"><div className="truncate text-xs font-semibold">{item.title}</div><div className="text-[10px] text-slate-500">{item.unlocked ? (language === 'ar' ? 'مفتوح' : 'Unlocked') : `Level ${item.minLevel}`}</div></div></div><button type="button" disabled={!item.unlocked || item.equipped} onClick={async()=>{try{const equipped=await apiRequest<{profileTheme:UserProfile['profileTheme']}>('/api/cosmetics/equip',{method:'POST',body:JSON.stringify({cosmeticId:item.id})});if(user)onUserChange({...user,profileTheme:equipped.profileTheme});const fresh=await apiRequest<typeof gamification & Record<string,unknown>>('/api/gamification/overview');setGamification(fresh);setGamificationNotice(language==='ar'?'تم تفعيل التزيين.':'Cosmetic equipped.');}catch(e){setGamificationNotice(e instanceof Error?e.message:'');}}} className="shrink-0 rounded-lg border border-[#A855F7]/40 px-2.5 py-1.5 text-[10px] font-bold text-[#A855F7] disabled:opacity-40">{item.equipped ? (language === 'ar' ? 'مفعّل' : 'Equipped') : item.unlocked ? (language === 'ar' ? 'تفعيل' : 'Equip') : (language === 'ar' ? 'مقفل' : 'Locked')}</button></div>)}</div>}
                 </div>
               </section>
             )}
