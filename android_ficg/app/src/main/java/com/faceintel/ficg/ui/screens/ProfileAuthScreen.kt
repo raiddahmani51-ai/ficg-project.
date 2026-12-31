@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -577,7 +578,11 @@ fun ProfileAuthScreen(
                                 ) {
                                     if (user.avatarUrl.isNotBlank()) {
                                         AsyncImage(
-                                            model = api.resolveMediaUrl(user.avatarUrl),
+                                            model = ImageRequest.Builder(context)
+                                                .data(api.resolveMediaUrl(user.avatarUrl))
+                                                .apply { store.getSessionToken()?.let { addHeader("Authorization", "Bearer $it") } }
+                                                .crossfade(true)
+                                                .build(),
                                             contentDescription = if (language == "ar") "صورة الملف الشخصي" else "Profile photo",
                                             modifier = Modifier.fillMaxSize().clip(CircleShape)
                                         )
