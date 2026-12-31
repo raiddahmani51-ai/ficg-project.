@@ -444,6 +444,7 @@ fun HomeScreen(
                                     isVip = post.authorIsVip,
                                     platforms = post.authorPlatforms,
                                     isSpecialFollower = post.isSpecialFollower,
+                                    isCreator = post.authorIsCreator,
                                     accountType = post.authorAccountType,
                                     level = post.authorLevel,
                                     language = language
