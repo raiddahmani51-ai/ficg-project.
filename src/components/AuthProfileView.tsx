@@ -1687,11 +1687,11 @@ export function AuthProfileView({
                         {r.caption && (
                           <p className="text-slate-600 dark:text-slate-300 line-clamp-2">{r.caption}</p>
                         )}
-                        <div className="text-[10px] text-slate-500">
-                          {r.original_display_name || r.original_username
-                            ? `@\u200e${r.original_username}`
-                            : ''}
-                        </div>
+                        {(r.original_display_name || r.original_username) && (
+                          <div className="text-[10px] text-slate-500">
+                            {language === 'ar' ? 'بواسطة' : 'By'} {r.original_display_name || `@${r.original_username}`}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
