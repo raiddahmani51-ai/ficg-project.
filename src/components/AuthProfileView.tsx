@@ -1245,6 +1245,7 @@ export function AuthProfileView({
                   </h1>
                   <UserBadges
                     isVip={isServerVip}
+                    isCelebrityVerified={user.isCelebrityVerified}
                     accountType={user.accountType}
                     level={user.level}
                     platforms={[]}
