@@ -1724,7 +1724,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     const session = requireAuth(req, res);
     if (!session) return;
     const savedRows = db.prepare(
-      `SELECT sp.created_at AS saved_at, p.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, u.is_celebrity_verified,
+      `SELECT sp.created_at AS saved_at, p.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip,
               (EXISTS (SELECT 1 FROM community_posts cp WHERE cp.author_id = u.id AND cp.moderation_status = 'active') OR EXISTS (SELECT 1 FROM short_videos cv WHERE cv.author_id = u.id AND cv.moderation_status = 'active')) AS author_is_creator,
               u.level, u.platforms_json, u.country_name, g.name AS game_name
        FROM saved_posts sp JOIN community_posts p ON p.id = sp.post_id
@@ -1852,11 +1852,10 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     let achievements: Record<string, unknown>[] = [];
     let completedQuestIds: string[] = [];
     let profileTheme: Record<string, unknown> = {};
-    let userIsCelebrityVerified = false;
 
     if (session?.userId) {
       const u = db
-        .prepare('SELECT xp, level, daily_streak, last_daily_claim_at, profile_theme_json, is_celebrity_verified FROM users WHERE id = ?')
+        .prepare('SELECT xp, level, daily_streak, last_daily_claim_at, profile_theme_json FROM users WHERE id = ?')
         .get(session.userId) as Record<string, unknown> | undefined;
       if (u) {
         try {
@@ -1864,8 +1863,6 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
         } catch {
           profileTheme = {};
         }
-        userIsCelebrityVerified = Boolean(u.is_celebrity_verified);
-        if (!userIsCelebrityVerified) profileTheme.bgThemeId = '';
         userStats = {
           xp: Number(u.xp || 0),
           level: Number(u.level || 1),
@@ -1964,8 +1961,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
       const title = String(cos.title_ar || cos.title_en || '');
       const minLevel = Number(cos.min_level || 1);
       const vipRequired = Boolean(cos.is_seasonal);
-      const celebrityOnly = Boolean(cos.celebrity_only);
-      const unlocked = (!celebrityOnly || userIsCelebrityVerified) && (unlockedCosmeticIds.includes(id) || (!vipRequired && userLevel >= minLevel));
+      const unlocked = unlockedCosmeticIds.includes(id) || (!vipRequired && userLevel >= minLevel);
       const equipped = equippedFrameId === id || equippedBgThemeId === id || equippedCoverId === id || equippedBadgeId === id;
       return {
         ...cos,
@@ -2073,10 +2069,9 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     const session = requireAuth(req, res);
     if (!session) return;
     const body = (req.body || {}) as Record<string, unknown>;
-    const u = db.prepare('SELECT level, profile_theme_json, is_celebrity_verified FROM users WHERE id = ?').get(session.userId) as {
+    const u = db.prepare('SELECT level, profile_theme_json FROM users WHERE id = ?').get(session.userId) as {
       level: number;
       profile_theme_json: string;
-      is_celebrity_verified: number;
     };
     const current = JSON.parse(u.profile_theme_json || '{}') as Record<string, unknown>;
     let nextFrameId = body.frameId !== undefined ? String(body.frameId) : current.frameId;
@@ -2087,18 +2082,14 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     if (body.cosmeticId !== undefined) {
       const cosId = String(body.cosmeticId || '').trim();
       const cos = db
-         .prepare('SELECT id, kind, min_level, is_seasonal, celebrity_only FROM cosmetics_catalog WHERE id = ?')
-        .get(cosId) as {id: string; kind: string; min_level: number; is_seasonal: number; celebrity_only: number} | undefined;
+         .prepare('SELECT id, kind, min_level, is_seasonal FROM cosmetics_catalog WHERE id = ?')
+        .get(cosId) as {id: string; kind: string; min_level: number; is_seasonal: number} | undefined;
       if (!cos) {
         res.status(404).json({error: 'العنصر التجميلي غير موجود'});
         return;
       }
-      if (cos.celebrity_only && !u.is_celebrity_verified) {
-        res.status(403).json({error: 'هذا التزيين حصري للمشاهير'});
-        return;
-      }
       const existingUnlock = db.prepare('SELECT 1 FROM user_cosmetics WHERE user_id = ? AND cosmetic_id = ?').get(session.userId, cosId);
-      const earnedByLevel = !cos.is_seasonal && (!cos.celebrity_only || Boolean(u.is_celebrity_verified)) && Number(u.level || 1) >= Number(cos.min_level || 1);
+      const earnedByLevel = !cos.is_seasonal && Number(u.level || 1) >= Number(cos.min_level || 1);
       // Restore level-earned cosmetics for older accounts even if the overview endpoint was never opened.
       if (!existingUnlock && earnedByLevel) {
         db.prepare('INSERT OR IGNORE INTO user_cosmetics (user_id, cosmetic_id, unlocked_at) VALUES (?, ?, ?)').run(session.userId, cosId, new Date().toISOString());
@@ -2138,9 +2129,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
         return;
       }
       const directUnlock = db.prepare('SELECT 1 FROM user_cosmetics WHERE user_id = ? AND cosmetic_id = ?').get(session.userId, requestedId);
-      const directEarned = !directCosmetic.is_seasonal &&
-        (!directCosmetic.celebrity_only || Boolean(u.is_celebrity_verified)) &&
-        Number(u.level || 1) >= Number(directCosmetic.min_level || 1);
+      const directEarned = !directCosmetic.is_seasonal && Number(u.level || 1) >= Number(directCosmetic.min_level || 1);
       if (!directUnlock && directEarned) {
         db.prepare('INSERT OR IGNORE INTO user_cosmetics (user_id, cosmetic_id, unlocked_at) VALUES (?, ?, ?)').run(session.userId, requestedId, new Date().toISOString());
       } else if (!directUnlock) {
