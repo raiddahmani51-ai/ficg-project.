@@ -108,6 +108,7 @@ fun ProfileAuthScreen(
     var followRequests by remember { mutableStateOf<List<FollowRequestItem>>(emptyList()) }
     var draftsList by remember { mutableStateOf<List<DraftItem>>(emptyList()) }
     var savedVideos by remember { mutableStateOf<List<ShortVideo>>(emptyList()) }
+    var repostsList by remember { mutableStateOf<List<ProfileRepost>>(emptyList()) }
     var sessionsList by remember { mutableStateOf<List<UserSessionItem>>(emptyList()) }
     var currentPw by remember { mutableStateOf("") }
     var newPw by remember { mutableStateOf("") }
@@ -160,6 +161,7 @@ fun ProfileAuthScreen(
             runCatching { api.fetchFollowRequests() }.onSuccess { followRequests = it }
             runCatching { api.fetchDrafts() }.onSuccess { draftsList = it }
             runCatching { api.fetchSavedVideos() }.onSuccess { savedVideos = it }
+            runCatching { api.fetchProfileReposts(user.id) }.onSuccess { repostsList = it }
             runCatching { api.fetchSessions() }.onSuccess { sessionsList = it }
         } else {
             vipStatus = null
@@ -167,6 +169,7 @@ fun ProfileAuthScreen(
             followRequests = emptyList()
             draftsList = emptyList()
             savedVideos = emptyList()
+            repostsList = emptyList()
             sessionsList = emptyList()
         }
     }
@@ -904,6 +907,33 @@ fun ProfileAuthScreen(
                         }
                         savedVideos.take(5).forEach { sv ->
                             Text("🔖 ${sv.title} (@${sv.authorUsername})", fontSize = 12.sp, color = FicgMuted)
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("${if (language == "ar") "إعادات النشر" else "Reposts"} (${repostsList.size})", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = FicgRose)
+                        if (repostsList.isEmpty()) {
+                            Text(if (language == "ar") "لا توجد إعادات نشر بعد" else "No reposts yet", fontSize = 11.sp, color = FicgMuted)
+                        } else {
+                            repostsList.forEach { repost ->
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), RoundedCornerShape(10.dp)).padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Text(
+                                        if (repost.targetType == "video") {
+                                            if (language == "ar") "🎬 فيديو مُعاد نشره" else "🎬 Reposted video"
+                                        } else {
+                                            if (language == "ar") "📝 منشور مُعاد نشره" else "📝 Reposted post"
+                                        },
+                                        fontSize = 10.sp, color = FicgRose, fontWeight = FontWeight.Bold
+                                    )
+                                    Text(repost.title.ifBlank { if (language == "ar") "محتوى بدون عنوان" else "Untitled content" }, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    if (repost.caption.isNotBlank()) Text(repost.caption, fontSize = 11.sp, color = FicgMuted, maxLines = 2)
+                                    Text(
+                                        "@${repost.originalUsername} · ${repost.gameName}",
+                                        fontSize = 10.sp, color = FicgMuted
+                                    )
+                                }
+                            }
                         }
                     }
                 }
