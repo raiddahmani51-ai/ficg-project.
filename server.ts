@@ -15,7 +15,7 @@ import {
   uploadsDir,
 } from './server/db.ts';
 import {COUNTRIES} from './server/seedData.ts';
-import {getMediaStorageInfo, getUploadedMedia, resolveUploadsFilePath, saveUploadedMedia} from './server/storage.ts';
+import {deleteUploadedMedia, getMediaStorageInfo, getUploadedMedia, resolveUploadsFilePath, saveUploadedMedia} from './server/storage.ts';
 import {registerExtendedRoutes} from './server/routesExtra.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -683,13 +683,9 @@ function safeCleanupUnusedAvatar(oldUrl: string, ownerUserId: string): void {
   if (nonAvatarAsset) return;
 
   db.prepare('DELETE FROM media_assets WHERE url = ? AND owner_id = ?').run(cleanUrl, ownerUserId);
-  try {
-    if (fs.existsSync(resolved)) {
-      fs.unlinkSync(resolved);
-    }
-  } catch {
-    // ignore filesystem unlink error so profile updates remain non-blocking
-  }
+  void deleteUploadedMedia(filename).catch((error) => {
+    console.error('[FICG] Failed to clean up unused avatar media:', error instanceof Error ? error.message : 'unknown error');
+  });
 }
 
 function getBlockedUserIds(userId: string | undefined): Set<string> {
