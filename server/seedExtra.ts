@@ -64,6 +64,7 @@ export const SEED_COSMETICS = [
     previewValue: '#130F21',
     minLevel: 1,
     isSeasonal: 0,
+    celebrityOnly: 1,
   },
   {
     id: 'theme-celebrity-spectrum',
