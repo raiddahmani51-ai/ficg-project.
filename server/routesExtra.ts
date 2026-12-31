@@ -2138,6 +2138,37 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
       }
     }
 
+    // Legacy clients may still send direct slot IDs; apply the same catalog, level and celebrity checks.
+    const directSlots = [
+      {value: body.frameId, expectedKind: 'frame'},
+      {value: body.bgThemeId, expectedKind: 'theme'},
+      {value: body.coverId, expectedKind: 'cover'},
+    ].filter((slot) => slot.value !== undefined && String(slot.value || '').trim() !== '');
+    for (const slot of directSlots) {
+      const requestedId = String(slot.value || '').trim();
+      const directCosmetic = db
+        .prepare('SELECT id, kind, min_level, is_seasonal, celebrity_only FROM cosmetics_catalog WHERE id = ?')
+        .get(requestedId) as {id: string; kind: string; min_level: number; is_seasonal: number; celebrity_only: number} | undefined;
+      if (!directCosmetic || directCosmetic.kind !== slot.expectedKind) {
+        res.status(400).json({error: 'معرّف التزيين غير صالح'});
+        return;
+      }
+      if (directCosmetic.celebrity_only && !u.is_celebrity_verified) {
+        res.status(403).json({error: 'ألوان الملف الشخصي حصرية للمشاهير الموثقين'});
+        return;
+      }
+      const directUnlock = db.prepare('SELECT 1 FROM user_cosmetics WHERE user_id = ? AND cosmetic_id = ?').get(session.userId, requestedId);
+      const directEarned = !directCosmetic.is_seasonal &&
+        (!directCosmetic.celebrity_only || Boolean(u.is_celebrity_verified)) &&
+        Number(u.level || 1) >= Number(directCosmetic.min_level || 1);
+      if (!directUnlock && directEarned) {
+        db.prepare('INSERT OR IGNORE INTO user_cosmetics (user_id, cosmetic_id, unlocked_at) VALUES (?, ?, ?)').run(session.userId, requestedId, new Date().toISOString());
+      } else if (!directUnlock) {
+        res.status(403).json({error: 'يجب فتح هذا التزيين أولاً عبر XP أو مكافأة الموسم'});
+        return;
+      }
+    }
+
     const updated = {
       ...current,
       frameId: nextFrameId,
