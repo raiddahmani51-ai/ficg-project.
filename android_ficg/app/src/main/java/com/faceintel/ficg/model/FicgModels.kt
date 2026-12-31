@@ -32,6 +32,7 @@ data class UserProfile(
     val platforms: List<String>,
     val isMinor: Boolean,
     val isVip: Boolean,
+    val isCelebrityVerified: Boolean = false,
     val vipPlanCode: String? = null,
     val vipExpiresAt: String? = null,
     val avatarColor: String,
@@ -625,7 +626,8 @@ data class CosmeticItem(
     val vipRequired: Boolean,
     val previewColor: String,
     val unlocked: Boolean,
-    val equipped: Boolean
+    val equipped: Boolean,
+    val celebrityOnly: Boolean = false
 )
 
 data class GamificationOverview(
