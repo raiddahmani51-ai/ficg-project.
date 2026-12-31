@@ -32,7 +32,6 @@ data class UserProfile(
     val platforms: List<String>,
     val isMinor: Boolean,
     val isVip: Boolean,
-    val isCelebrityVerified: Boolean = false,
     val vipPlanCode: String? = null,
     val vipExpiresAt: String? = null,
     val avatarColor: String,
@@ -113,7 +112,6 @@ data class CommunityPost(
     val authorDisplayName: String,
     val authorAvatarColor: String,
     val authorIsVip: Boolean,
-    val authorIsCelebrityVerified: Boolean = false,
     val authorIsCreator: Boolean = false,
     val authorAccountType: String = "personal",
     val authorLevel: Int = 1,
@@ -161,7 +159,6 @@ data class ShortVideo(
     val authorDisplayName: String,
     val authorAvatarColor: String,
     val authorIsVip: Boolean,
-    val authorIsCelebrityVerified: Boolean = false,
     val authorIsCreator: Boolean = false,
     val authorAccountType: String = "personal",
     val authorLevel: Int = 1,
@@ -631,7 +628,6 @@ data class CosmeticItem(
     val previewColor: String,
     val unlocked: Boolean,
     val equipped: Boolean,
-    val celebrityOnly: Boolean = false
 )
 
 data class ProfileTheme(
