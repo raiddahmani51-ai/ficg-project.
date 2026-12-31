@@ -66,6 +66,18 @@ export const SEED_COSMETICS = [
     isSeasonal: 0,
   },
   {
+    id: 'theme-celebrity-spectrum',
+    kind: 'theme',
+    code: 'celebrity_spectrum',
+    titleAr: 'ألوان المشاهير الحصرية',
+    titleEn: 'Celebrity Spectrum Theme',
+    titleFr: 'Thème Spectre Célébrité',
+    previewValue: 'linear-gradient(135deg,#06B6D4,#7C3AED,#EC4899)',
+    minLevel: 1,
+    isSeasonal: 0,
+    celebrityOnly: 1,
+  },
+  {
     id: 'badge-season-founder',
     kind: 'badge',
     code: 'season_founder',
