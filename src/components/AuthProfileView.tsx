@@ -1640,7 +1640,7 @@ export function AuthProfileView({
               <section className="rounded-2xl border border-[#9333EA]/30 bg-white dark:bg-[#090612] p-5 space-y-4">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2"><Award className="h-5 w-5 text-[#A855F7]" /><h2 className="text-base font-bold">{language === 'ar' ? 'مركز XP والتزيينات' : 'XP & Customization'}</h2></div>
-                  <span className="rounded-full bg-[#A855F7]/15 px-3 py-1 text-xs font-bold text-[#A855F7]">LV {gamification?.level ?? user?.level ?? 1}</span>
+                  <div className="flex items-center gap-2"><button type="button" onClick={async()=>{setGamificationLoading(true);setGamificationError('');try{const fresh=await apiRequest<typeof gamification & Record<string,unknown>>('/api/gamification/overview');setGamification(fresh);}catch(e){setGamificationError(e instanceof Error?e.message:'تعذر تحميل البيانات');}finally{setGamificationLoading(false);}}} className="rounded-lg border border-[#A855F7]/40 px-2.5 py-1 text-[10px] font-bold text-[#A855F7]">{language === 'ar' ? 'تحديث' : 'Refresh'}</button><span className="rounded-full bg-[#A855F7]/15 px-3 py-1 text-xs font-bold text-[#A855F7]">LV {gamification?.level ?? user?.level ?? 1}</span></div>
                 </div>
                 <div className="rounded-2xl bg-gradient-to-r from-[#4C1D95] to-[#BE185D] p-4 text-white">
                   <div className="flex items-center justify-between text-xs"><span>{language === 'ar' ? 'رصيد الخبرة' : 'Experience'}</span><span>{gamification?.xp ?? user?.xp ?? 0} XP</span></div>
