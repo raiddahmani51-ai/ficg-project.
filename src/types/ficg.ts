@@ -138,6 +138,7 @@ export interface CommunityPost {
   authorAccountType?: AccountType;
   authorIsVip: boolean;
   authorIsCelebrityVerified?: boolean;
+  authorIsCreator?: boolean;
   authorLevel?: number;
   authorPlatforms: PlatformName[];
   gameId: string;
