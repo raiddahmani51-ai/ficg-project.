@@ -148,6 +148,7 @@ export function HomeFeedView({
   const [feedSectionFilter, setFeedSectionFilter] = useState<'all' | 'news' | 'community' | 'videos'>('all');
   const [previewVideos, setPreviewVideos] = useState<ShortVideo[]>([]);
   const [newPostsCount, setNewPostsCount] = useState(0);
+  const [hiddenPostIds, setHiddenPostIds] = useState<Record<string, boolean>>({});
   const knownPostIdsRef = useRef<string[] | null>(null);
 
   useEffect(() => {
@@ -189,10 +190,8 @@ export function HomeFeedView({
   const [actionNotice, setActionNotice] = useState('');
   const [sentFriendIds, setSentFriendIds] = useState<Record<string, boolean>>({});
 
-  const visiblePosts =
-    selectedGameFilter === 'all'
-      ? posts
-      : posts.filter((p) => p.gameId === selectedGameFilter);
+  const visiblePosts = (selectedGameFilter === 'all' ? posts : posts.filter((p) => p.gameId === selectedGameFilter))
+    .filter((post) => !hiddenPostIds[post.id]);
 
   const activeCountry =
     countries.find((c) => c.code === activeCountryCode) || countries[0];
@@ -424,6 +423,11 @@ export function HomeFeedView({
     } catch {
       // ignore
     }
+  };
+
+  const handleHidePost = (postId: string) => {
+    setHiddenPostIds((prev) => ({...prev, [postId]: true}));
+    setActionNotice(language === 'ar' ? 'تم إخفاء المنشور من خلاصتك.' : 'Post hidden from your feed.');
   };
 
   const handleBlockAuthor = async (authorId: string) => {
@@ -1166,6 +1170,7 @@ export function HomeFeedView({
                             >
                               <Flag className="h-3.5 w-3.5" />
                             </button>
+                            <button type="button" onClick={() => handleHidePost(post.id)} title={language === 'ar' ? 'إخفاء المنشور' : 'Hide post'} aria-label={language === 'ar' ? 'إخفاء المنشور' : 'Hide post'} className="inline-flex h-7 items-center justify-center rounded-md border border-slate-200 dark:border-white/10 px-2 text-[10px] text-slate-500 hover:text-[#A855F7] cursor-pointer">{language === 'ar' ? 'إخفاء' : 'Hide'}</button>
                             <button
                               type="button"
                               onClick={() => handleBlockAuthor(post.authorId)}
