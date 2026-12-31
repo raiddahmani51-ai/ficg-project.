@@ -1249,6 +1249,7 @@ export function AuthProfileView({
                   <UserBadges
                     isVip={isServerVip}
                     isCelebrityVerified={user.isCelebrityVerified}
+                    isCreator={Boolean(studioData && (studioData.totals.postsCount > 0 || studioData.totals.videosCount > 0))}
                     accountType={user.accountType}
                     level={user.level}
                     platforms={[]}
