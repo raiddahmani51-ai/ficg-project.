@@ -676,10 +676,13 @@ function safeCleanupUnusedMedia(oldUrl: string, ownerUserId: string): void {
   );
   if (otherAssetOwner) return;
 
-  db.prepare('DELETE FROM media_assets WHERE url = ? AND owner_id = ?').run(cleanUrl, ownerUserId);
-  void deleteUploadedMedia(filename).catch((error) => {
-    console.error('[FICG] Failed to clean up unused media:', error instanceof Error ? error.message : 'unknown error');
-  });
+  void deleteUploadedMedia(filename)
+    .then(() => {
+      db.prepare('DELETE FROM media_assets WHERE url = ? AND owner_id = ?').run(cleanUrl, ownerUserId);
+    })
+    .catch((error) => {
+      console.error('[FICG] Failed to clean up unused media; keeping its asset record for retry:', error instanceof Error ? error.message : 'unknown error');
+    });
 }
 
 function getBlockedUserIds(userId: string | undefined): Set<string> {
