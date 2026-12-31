@@ -14,7 +14,6 @@ import {AccountType, PlatformName} from '../types/ficg';
 interface UserBadgesProps {
   isVip?: boolean;
   isSpecialFollower?: boolean;
-  isCelebrityVerified?: boolean;
   isCreator?: boolean;
   accountType?: AccountType | string;
   level?: number;
@@ -71,15 +70,6 @@ export function VipBadge({compact = false}: {compact?: boolean}) {
       <BadgeCheck className={`${compact ? 'h-3 w-3' : 'h-3.5 w-3.5'} text-[#38BDF8] fill-[#38BDF8]/20`} />
       <Crown className={`${compact ? 'h-2.5 w-2.5' : 'h-3 w-3'} text-[#F59E0B]`} />
       <span>VIP</span>
-    </span>
-  );
-}
-
-export function CelebrityVerifiedBadge({compact = false}: {compact?: boolean}) {
-  return (
-    <span title="توثيق رسمي لشخصية عامة أو صانع محتوى معروف" className={`inline-flex items-center gap-1 rounded-md border border-sky-500/45 bg-sky-500/10 font-bold text-sky-700 dark:text-sky-300 whitespace-nowrap shrink-0 ${compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-xs'}`}>
-      <BadgeCheck className={compact ? 'h-3 w-3' : 'h-3.5 w-3.5'} />
-      <span>{compact ? 'Verified' : 'Celebrity'}</span>
     </span>
   );
 }
@@ -165,14 +155,13 @@ export function PlatformBadges({
 export function UserBadges({
   isVip = false,
   isSpecialFollower = false,
-  isCelebrityVerified = false,
   isCreator = false,
   accountType,
   level,
   platforms = [],
   compact = false,
 }: UserBadgesProps) {
-  if (!isVip && !isSpecialFollower && !isCelebrityVerified && !isCreator && !accountType && !level && platforms.length === 0) {
+  if (!isVip && !isSpecialFollower && !isCreator && !accountType && !level && platforms.length === 0) {
     return null;
   }
   return (
@@ -180,7 +169,6 @@ export function UserBadges({
       {isVip && <VipBadge compact={compact} />}
       {isCreator && <span title="صانع محتوى نشط في FICG" className={`inline-flex items-center gap-1 rounded-md border border-fuchsia-500/40 bg-fuchsia-500/10 font-bold text-fuchsia-700 dark:text-fuchsia-300 whitespace-nowrap shrink-0 ${compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-xs'}`}><Star className={compact ? 'h-2.5 w-2.5 fill-current' : 'h-3.5 w-3.5 fill-current'} /><span>Creator</span></span>}
       {isSpecialFollower && <SpecialFollowerBadge compact={compact} />}
-      {isCelebrityVerified && <CelebrityVerifiedBadge compact={compact} />}
       {accountType && accountType !== 'personal' && (
         <AccountTypeBadge accountType={accountType} compact={compact} />
       )}
