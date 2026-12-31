@@ -1170,7 +1170,8 @@ export function HomeFeedView({
                           <MediaFrame
                             src={post.mediaUrl}
                             alt={post.gameName}
-                            className="aspect-video w-full rounded-lg"
+                            className={post.mediaType === 'image' ? 'max-h-[560px] w-full rounded-lg' : 'aspect-video w-full rounded-lg'}
+                            imgClassName={post.mediaType === 'image' ? 'max-h-[560px] object-contain' : ''}
                           />
                         )}
                       </>
