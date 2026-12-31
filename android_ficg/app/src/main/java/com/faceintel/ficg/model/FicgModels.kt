@@ -630,6 +630,13 @@ data class CosmeticItem(
     val celebrityOnly: Boolean = false
 )
 
+data class ProfileTheme(
+    val frameId: String = "",
+    val bgThemeId: String = "",
+    val coverId: String = "",
+    val badgeId: String = ""
+)
+
 data class GamificationOverview(
     val xp: Int,
     val level: Int,
@@ -637,7 +644,8 @@ data class GamificationOverview(
     val claimedToday: Boolean,
     val quests: List<QuestItem>,
     val challenges: List<ChallengeItem>,
-    val cosmetics: List<CosmeticItem>
+    val cosmetics: List<CosmeticItem>,
+    val profileTheme: ProfileTheme = ProfileTheme()
 )
 
 data class ReleaseItem(
