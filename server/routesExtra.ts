@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type express from 'express';
 import {GoogleGenAI} from '@google/genai';
+import {deleteUploadedMedia, getMediaStorageInfo, getUploadedMedia, saveUploadedMedia} from './storage.ts';
 import {
   computeLevelFromXp,
   db,
@@ -1765,6 +1766,34 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
         new Date().toISOString()
       );
       res.json({saved: true});
+    }
+  });
+
+  // End-to-end object storage probe: upload, read-back, byte-compare, delete, and confirm absence.
+  app.post('/api/admin/storage/self-test', async (req, res) => {
+    if (!h.extractAdminSession(req)) {
+      res.status(403).json({error: 'هذه العملية متاحة للإدارة فقط'});
+      return;
+    }
+    const storageInfo = getMediaStorageInfo();
+    let filename = '';
+    try {
+      const sample = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pWQAAAAASUVORK5CYII=', 'base64');
+      const uploaded = await saveUploadedMedia(sample, 'image/png');
+      filename = uploaded.url.split('/').pop() || '';
+      if (!filename) throw new Error('STORAGE_TEST_FILENAME_MISSING');
+      const downloaded = await getUploadedMedia(filename);
+      const readBackMatches = Boolean(downloaded && downloaded.buffer.equals(sample));
+      if (!readBackMatches) throw new Error('STORAGE_TEST_READBACK_MISMATCH');
+      await deleteUploadedMedia(filename);
+      const deleteConfirmed = (await getUploadedMedia(filename)) === null;
+      if (!deleteConfirmed) throw new Error('STORAGE_TEST_DELETE_FAILED');
+      res.json({ok: true, provider: storageInfo.provider, upload: true, readBackMatches, deleteConfirmed, persistentConfigured: storageInfo.persistentConfigured});
+    } catch (error) {
+      if (filename) {
+        try { await deleteUploadedMedia(filename); } catch { /* best-effort cleanup */ }
+      }
+      res.status(500).json({ok: false, provider: storageInfo.provider, persistentConfigured: storageInfo.persistentConfigured, error: error instanceof Error ? error.message : 'STORAGE_SELF_TEST_FAILED'});
     }
   });
 
