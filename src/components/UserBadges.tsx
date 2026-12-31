@@ -15,6 +15,7 @@ interface UserBadgesProps {
   isVip?: boolean;
   isSpecialFollower?: boolean;
   isCelebrityVerified?: boolean;
+  isCreator?: boolean;
   accountType?: AccountType | string;
   level?: number;
   platforms?: PlatformName[];
@@ -165,17 +166,19 @@ export function UserBadges({
   isVip = false,
   isSpecialFollower = false,
   isCelebrityVerified = false,
+  isCreator = false,
   accountType,
   level,
   platforms = [],
   compact = false,
 }: UserBadgesProps) {
-  if (!isVip && !isSpecialFollower && !isCelebrityVerified && !accountType && !level && platforms.length === 0) {
+  if (!isVip && !isSpecialFollower && !isCelebrityVerified && !isCreator && !accountType && !level && platforms.length === 0) {
     return null;
   }
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       {isVip && <VipBadge compact={compact} />}
+      {isCreator && <span title="صانع محتوى نشط في FICG" className={`inline-flex items-center gap-1 rounded-md border border-fuchsia-500/40 bg-fuchsia-500/10 font-bold text-fuchsia-700 dark:text-fuchsia-300 whitespace-nowrap shrink-0 ${compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-xs'}`}><Star className={compact ? 'h-2.5 w-2.5 fill-current' : 'h-3.5 w-3.5 fill-current'} /><span>Creator</span></span>}
       {isSpecialFollower && <SpecialFollowerBadge compact={compact} />}
       {isCelebrityVerified && <CelebrityVerifiedBadge compact={compact} />}
       {accountType && accountType !== 'personal' && (
