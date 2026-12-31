@@ -31,7 +31,8 @@ function sha256File(filePath) {
 
 test('Stage 1 isolated PostgreSQL & Cloudflare R2 migration lab passes and leaves original data/ficg.db untouched', async () => {
   const originalDbPath = path.resolve(process.cwd(), 'data/ficg.db');
-  const baselineSha = sha256File(originalDbPath);
+  const originalDbExists = fs.existsSync(originalDbPath);
+  const baselineSha = originalDbExists ? sha256File(originalDbPath) : null;
 
   // 1. Verify schema extraction & PostgreSQL DDL conversion
   const extracted = extractSchemaFromDbTs();
@@ -175,13 +176,15 @@ test('Stage 1 isolated PostgreSQL & Cloudflare R2 migration lab passes and leave
   }
 
   // 7. Original data/ficg.db must be byte-for-byte identical & intact
-  const afterSha = sha256File(originalDbPath);
-  assert.equal(afterSha, baselineSha, 'Original data/ficg.db hash changed unexpectedly');
-  const origCheck = new DatabaseSync(originalDbPath, {readOnly: true});
-  try {
-    const integ = origCheck.prepare('PRAGMA integrity_check').get();
-    assert.equal(integ.integrity_check, 'ok');
-  } finally {
-    origCheck.close();
+  if (originalDbExists) {
+    const afterSha = sha256File(originalDbPath);
+    assert.equal(afterSha, baselineSha, 'Original data/ficg.db hash changed unexpectedly');
+    const origCheck = new DatabaseSync(originalDbPath, {readOnly: true});
+    try {
+      const integ = origCheck.prepare('PRAGMA integrity_check').get();
+      assert.equal(integ.integrity_check, 'ok');
+    } finally {
+      origCheck.close();
+    }
   }
 });
