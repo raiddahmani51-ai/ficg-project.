@@ -41,7 +41,8 @@ export async function deleteUploadedMedia(filename: string): Promise<void> {
   const objectPublicBase = (process.env.MEDIA_OBJECT_PUBLIC_URL || '').trim();
   const objectAuthHeader = (process.env.MEDIA_OBJECT_AUTH_TOKEN || '').trim();
   if (objectUploadUrl && objectPublicBase) {
-    const target = `${objectUploadUrl.replace(/\\/$/, '')}/${safeName}`;
+    const objectBase = objectUploadUrl.endsWith('/') ? objectUploadUrl.slice(0, -1) : objectUploadUrl;
+    const target = `${objectBase}/${safeName}`;
     const headers: Record<string, string> = {};
     if (objectAuthHeader) headers.Authorization = `Bearer ${objectAuthHeader}`;
     const response = await fetch(target, {method: 'DELETE', headers});
