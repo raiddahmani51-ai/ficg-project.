@@ -35,6 +35,7 @@ data class UserProfile(
     val vipPlanCode: String? = null,
     val vipExpiresAt: String? = null,
     val avatarColor: String,
+    val avatarUrl: String = "",
     val bio: String,
     val xp: Int = 0,
     val level: Int = 1,
