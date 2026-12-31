@@ -1092,6 +1092,7 @@ export function HomeFeedView({
                             <UserBadges
                               isVip={post.authorIsVip}
                               isCelebrityVerified={post.authorIsCelebrityVerified}
+                              isCreator={post.authorIsCreator}
                               accountType={post.authorAccountType}
                               level={post.authorLevel}
                               platforms={post.authorPlatforms}
