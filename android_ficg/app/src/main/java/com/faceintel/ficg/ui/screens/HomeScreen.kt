@@ -626,6 +626,34 @@ fun HomeScreen(
                         }
                     }
 
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        listOf("❤️", "🔥", "😂", "😮").forEach { emoji ->
+                            TextButton(
+                                onClick = {
+                                    if (user == null) onNavigateToAuth()
+                                    else coroutine.launch {
+                                        runCatching { api.togglePostReaction(post.id, emoji) }
+                                            .onSuccess { (reaction, counts) ->
+                                                postReactions = postReactions + (post.id to reaction)
+                                                postReactionCounts = postReactionCounts + (post.id to counts)
+                                            }
+                                    }
+                                },
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    "$emoji ${postReactionCounts[post.id]?.get(emoji) ?: 0}",
+                                    fontSize = 11.sp,
+                                    color = if (postReactions[post.id] == emoji) FicgPink else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
                     HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
 
                     Row(
@@ -681,6 +709,19 @@ fun HomeScreen(
                             Icon(Icons.Default.Repeat, contentDescription = extra.repostBtn, tint = FicgPurpleGlow, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
                             Text("${post.repostsCount}", fontSize = 12.sp)
+                        }
+
+                        TextButton(onClick = {
+                            if (user == null) { onNavigateToAuth(); return@TextButton }
+                            coroutine.launch {
+                                runCatching { api.toggleSavedPost(post.id) }
+                                    .onSuccess { saved ->
+                                        savedPostIds = if (saved) savedPostIds + post.id else savedPostIds - post.id
+                                        actionNotice = if (saved) (if (language == "ar") "تم حفظ المنشور" else "Post saved") else (if (language == "ar") "تمت إزالة المنشور من المحفوظات" else "Post unsaved")
+                                    }
+                            }
+                        }) {
+                            Icon(if (post.id in savedPostIds) Icons.Default.Bookmark else Icons.Default.BookmarkBorder, contentDescription = if (language == "ar") "حفظ المنشور" else "Save post", tint = FicgPurpleGlow, modifier = Modifier.size(16.dp))
                         }
 
                         TextButton(onClick = {
