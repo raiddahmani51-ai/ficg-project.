@@ -648,6 +648,24 @@ class FicgApiClient(private val store: SecureTokenStore) {
         executeJson("POST", "/api/reposts", body).optBoolean("reposted")
     }
 
+    suspend fun fetchProfileReposts(userId: String): List<ProfileRepost> = withContext(Dispatchers.IO) {
+        val obj = executeJson("GET", "/api/profiles/${Uri.encode(userId)}")
+        val arr = obj.optJSONArray("reposts") ?: JSONArray()
+        List(arr.length()) { i ->
+            val item = arr.getJSONObject(i)
+            ProfileRepost(
+                id = item.optString("id"),
+                targetType = item.optString("target_type"),
+                targetId = item.optString("target_id"),
+                title = item.optString("title"),
+                caption = item.optString("caption"),
+                gameName = item.optString("game_name"),
+                originalUsername = item.optString("original_username"),
+                originalDisplayName = item.optString("original_display_name")
+            )
+        }
+    }
+
     suspend fun fetchVideoComments(videoId: String): List<VideoComment> = withContext(Dispatchers.IO) {
         val obj = executeJson("GET", "/api/videos/$videoId/comments")
         val arr = obj.optJSONArray("comments") ?: JSONArray()
