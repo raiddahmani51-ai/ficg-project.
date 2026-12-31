@@ -67,32 +67,6 @@ fun ProfileAuthScreen(
     val coroutine = rememberCoroutineScope()
     val context = LocalContext.current
     var avatarBusy by remember { mutableStateOf(false) }
-    val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-        if (uri != null && user != null) {
-            coroutine.launch {
-                avatarBusy = true
-                errorMsg = ""
-                try {
-                    val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
-                    if (mime !in listOf("image/jpeg", "image/png", "image/webp")) {
-                        throw ApiException("ERR_UNSUPPORTED_IMAGE_FORMAT", "Unsupported image format")
-                    }
-                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                        ?: throw ApiException("ERR_INVALID_IMAGE", "Could not read image")
-                    if (bytes.size > 8 * 1024 * 1024) throw ApiException("ERR_IMAGE_TOO_LARGE", "Image too large")
-                    val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
-                    val updated = api.updateAvatar(mime, encoded)
-                    onUserChange(updated)
-                    successMsg = if (language == "ar") "تم تحديث صورة الملف الشخصي" else "Profile photo updated"
-                } catch (e: Exception) {
-                    val code = if (e is ApiException) e.errorCode else (e.message ?: "ERR_INVALID_IMAGE")
-                    errorMsg = translateErrorCode(code, language)
-                } finally {
-                    avatarBusy = false
-                }
-            }
-        }
-    }
 
     var mode by remember { mutableStateOf("register") }
     var identifier by remember { mutableStateOf("") }
@@ -145,6 +119,34 @@ fun ProfileAuthScreen(
     var loading by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf("") }
     var successMsg by remember { mutableStateOf("") }
+
+    val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null && user != null) {
+            coroutine.launch {
+                avatarBusy = true
+                errorMsg = ""
+                try {
+                    val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+                    if (mime !in listOf("image/jpeg", "image/png", "image/webp")) {
+                        throw ApiException("ERR_UNSUPPORTED_IMAGE_FORMAT", "Unsupported image format")
+                    }
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: throw ApiException("ERR_INVALID_IMAGE", "Could not read image")
+                    if (bytes.size > 8 * 1024 * 1024) throw ApiException("ERR_IMAGE_TOO_LARGE", "Image too large")
+                    val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
+                    val updated = api.updateAvatar(mime, encoded)
+                    onUserChange(updated)
+                    successMsg = if (language == "ar") "تم تحديث صورة الملف الشخصي" else "Profile photo updated"
+                } catch (e: Exception) {
+                    val code = if (e is ApiException) e.errorCode else (e.message ?: "ERR_INVALID_IMAGE")
+                    errorMsg = translateErrorCode(code, language)
+                } finally {
+                    avatarBusy = false
+                }
+            }
+        }
+    }
+
 
     val activeCountry = countries.find { it.code == if (user != null) editCountryCode else countryCode } ?: countries.first()
     fun countryName(c: CountryOption): String = if (language == "ar") c.nameAr else c.nameEn
