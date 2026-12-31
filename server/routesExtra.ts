@@ -1846,6 +1846,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     const equippedFrameId = String(profileTheme.frameId || '');
     const equippedBgThemeId = String(profileTheme.bgThemeId || '');
     const equippedCoverId = String(profileTheme.coverId || '');
+    const equippedBadgeId = String(profileTheme.badgeId || '');
 
     const season = seasonRow
       ? {
@@ -1892,7 +1893,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
       const minLevel = Number(cos.min_level || 1);
       const vipRequired = Boolean(cos.is_seasonal);
       const unlocked = unlockedCosmeticIds.includes(id) || (!vipRequired && userLevel >= minLevel);
-      const equipped = equippedFrameId === id || equippedBgThemeId === id || equippedCoverId === id;
+      const equipped = equippedFrameId === id || equippedBgThemeId === id || equippedCoverId === id || equippedBadgeId === id;
       return {
         ...cos,
         title,
@@ -2005,6 +2006,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     let nextFrameId = body.frameId !== undefined ? String(body.frameId) : current.frameId;
     let nextBgThemeId = body.bgThemeId !== undefined ? String(body.bgThemeId) : current.bgThemeId;
     let nextCoverId = body.coverId !== undefined ? String(body.coverId) : current.coverId;
+    let nextBadgeId = current.badgeId;
 
     if (body.cosmeticId !== undefined) {
       const cosId = String(body.cosmeticId || '').trim();
@@ -2015,10 +2017,19 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
         res.status(404).json({error: 'العنصر التجميلي غير موجود'});
         return;
       }
+      const unlocked = db.prepare('SELECT 1 FROM user_cosmetics WHERE user_id = ? AND cosmetic_id = ?').get(session.userId, cosId);
+      if (!unlocked) {
+        res.status(403).json({error: 'يجب فتح هذا التزيين أولاً عبر XP أو مكافأة الموسم'});
+        return;
+      }
       if (cos.kind === 'frame') {
         nextFrameId = cos.id;
       } else if (cos.kind === 'cover') {
         nextCoverId = cos.id;
+      } else if (cos.kind === 'cover') {
+        nextCoverId = cos.id;
+      } else if (cos.kind === 'badge') {
+        nextBadgeId = cos.id;
       } else {
         nextBgThemeId = cos.id;
       }
@@ -2029,6 +2040,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
       frameId: nextFrameId,
       bgThemeId: nextBgThemeId,
       coverId: nextCoverId,
+      badgeId: nextBadgeId,
       sectionOrder: Array.isArray(body.sectionOrder) ? body.sectionOrder.map(String) : current.sectionOrder,
     };
     db.prepare('UPDATE users SET profile_theme_json = ? WHERE id = ?').run(
