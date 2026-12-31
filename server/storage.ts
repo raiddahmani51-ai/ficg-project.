@@ -26,6 +26,33 @@ function getNeonFiles(): Files | null {
   return neonFiles;
 }
 
+export async function deleteUploadedMedia(filename: string): Promise<void> {
+  const safeName = path.basename(filename);
+  if (!safeName || safeName !== filename) return;
+
+  const files = getNeonFiles();
+  if (files) {
+    const key = `uploads/${safeName}`;
+    if (await files.exists(key)) await files.delete(key);
+    return;
+  }
+
+  const objectUploadUrl = (process.env.MEDIA_OBJECT_UPLOAD_URL || '').trim();
+  const objectPublicBase = (process.env.MEDIA_OBJECT_PUBLIC_URL || '').trim();
+  const objectAuthHeader = (process.env.MEDIA_OBJECT_AUTH_TOKEN || '').trim();
+  if (objectUploadUrl && objectPublicBase) {
+    const target = `${objectUploadUrl.replace(/\\/$/, '')}/${safeName}`;
+    const headers: Record<string, string> = {};
+    if (objectAuthHeader) headers.Authorization = `Bearer ${objectAuthHeader}`;
+    const response = await fetch(target, {method: 'DELETE', headers});
+    if (!response.ok && response.status !== 404) throw new Error('OBJECT_STORAGE_DELETE_FAILED');
+    return;
+  }
+
+  const destination = resolveUploadsFilePath(safeName);
+  if (destination) await fs.promises.rm(destination, {force: true});
+}
+
 export async function getUploadedMedia(filename: string): Promise<{buffer: Buffer; mimeType: string} | null> {
   const files = getNeonFiles();
   if (!files) return null;
@@ -65,7 +92,8 @@ export function getMediaStorageInfo() {
   const neonConfigured = hasNeonStorageConfig();
   const objectStorageBase = (process.env.MEDIA_OBJECT_UPLOAD_URL || '').trim();
   const persistentDiskPath = (process.env.PERSISTENT_DATA_DIR || process.env.DATA_DIR || '').trim();
-  const provider: 'object-storage' | 'persistent-disk' | 'local' = neonConfigured || objectStorageBase
+  const objectStorageConfigured = neonConfigured || Boolean(objectStorageBase && (process.env.MEDIA_OBJECT_PUBLIC_URL || '').trim());
+  const provider: 'object-storage' | 'persistent-disk' | 'local' = objectStorageConfigured
     ? 'object-storage'
     : persistentDiskPath
       ? 'persistent-disk'
@@ -80,6 +108,7 @@ export function getMediaStorageInfo() {
       region: Boolean(process.env.AWS_REGION?.trim()),
     },
     persistentConfigured: provider !== 'local',
+    objectStorageConfigured,
     maxImageBytes: MAX_IMAGE_BYTES,
     maxVideoBytes: MAX_VIDEO_BYTES,
     allowedImageTypes: ['image/jpeg', 'image/png', 'image/webp'],
