@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Ban,
+  Bookmark,
   Check,
   Crown,
   Eye,
@@ -141,9 +142,17 @@ export function HomeFeedView({
   const [translateCommentErrors, setTranslateCommentErrors] = useState<Record<string, string>>({});
   const [revealedSpoilerIds, setRevealedSpoilerIds] = useState<Record<string, boolean>>({});
   const [repostedOverrides, setRepostedOverrides] = useState<Record<string, number>>({});
+  const [savedPostIds, setSavedPostIds] = useState<Record<string, boolean>>({});
   const [selectedGameFilter, setSelectedGameFilter] = useState('all');
   const [feedSectionFilter, setFeedSectionFilter] = useState<'all' | 'news' | 'community' | 'videos'>('all');
   const [previewVideos, setPreviewVideos] = useState<ShortVideo[]>([]);
+
+  useEffect(() => {
+    if (!user || !navigator.onLine) { setSavedPostIds({}); return; }
+    apiRequest<{posts: Array<{id:string}>}>('/api/saved/posts')
+      .then((res) => setSavedPostIds(Object.fromEntries((res.posts || []).map((p) => [p.id, true]))))
+      .catch(() => {});
+  }, [user?.id]);
 
   useEffect(() => {
     if (!navigator.onLine) return;
@@ -449,6 +458,15 @@ export function HomeFeedView({
         setActionNotice(err.message);
       }
     }
+  };
+
+  const handleSavePost = async (post: CommunityPost) => {
+    if (!user) { onNavigateTab('profile'); return; }
+    try {
+      const res = await apiRequest<{saved:boolean}>('/api/saved/posts', {method:'POST', body:JSON.stringify({postId:post.id})});
+      setSavedPostIds((prev) => ({...prev, [post.id]:res.saved}));
+      setActionNotice(language === 'ar' ? (res.saved ? 'تم حفظ المنشور.' : 'تمت إزالة المنشور من المحفوظات.') : (res.saved ? 'Post saved.' : 'Post removed from saved.'));
+    } catch (err) { if (err instanceof ApiError) setActionNotice(err.message); }
   };
 
   const handlePinPost = async (postId: string) => {
@@ -1217,6 +1235,11 @@ export function HomeFeedView({
                             </span>
                           </button>
                         )}
+
+                        <button type="button" onClick={() => handleSavePost(post)} aria-label={language === 'ar' ? 'حفظ المنشور' : 'Save post'} title={language === 'ar' ? 'حفظ المنشور' : 'Save post'} className={`inline-flex items-center gap-1.5 cursor-pointer ${savedPostIds[post.id] ? 'text-[#A855F7] font-semibold' : 'hover:text-[#A855F7]'}`}>
+                          <Bookmark className={`h-3.5 w-3.5 ${savedPostIds[post.id] ? 'fill-current' : ''}`} />
+                          <span>{savedPostIds[post.id] ? (language === 'ar' ? 'محفوظ' : 'Saved') : (language === 'ar' ? 'حفظ' : 'Save')}</span>
+                        </button>
 
                         <button
                           type="button"
