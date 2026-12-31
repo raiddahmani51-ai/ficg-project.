@@ -559,6 +559,12 @@ fun HomeScreen(
                                 }) {
                                     Icon(Icons.Default.Clear, contentDescription = s.block, tint = FicgRose, modifier = Modifier.size(18.dp))
                                 }
+                                IconButton(onClick = {
+                                    hiddenPostIds = hiddenPostIds + post.id
+                                    actionNotice = if (language == "ar") "تم إخفاء المنشور من خلاصتك" else "Post hidden from your feed"
+                                }) {
+                                    Icon(Icons.Default.VisibilityOff, contentDescription = if (language == "ar") "إخفاء المنشور" else "Hide post", tint = FicgMuted, modifier = Modifier.size(18.dp))
+                                }
                             }
                         }
                     }
