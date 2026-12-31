@@ -327,7 +327,7 @@ test('android and web security configuration invariants hold', () => {
   assert.doesNotMatch(prodNetSec, /cleartextTrafficPermitted="true"/);
 
   const gradle = fs.readFileSync('android_ficg/app/build.gradle.kts', 'utf8');
-  assert.match(gradle, /"DEFAULT_BASE_URL",\s*"\\"https:\/\/ficg-backend\.onrender\.com\\""/);
+  assert.match(gradle, /"DEFAULT_BASE_URL",\s*"\\"https:\/\/ficg-project\.onrender\.com\\""/);
 
   const tokenStore = fs.readFileSync(
     'android_ficg/app/src/main/java/com/faceintel/ficg/data/SecureTokenStore.kt',
@@ -335,7 +335,7 @@ test('android and web security configuration invariants hold', () => {
   );
   assert.match(tokenStore, /AndroidKeyStore/);
   assert.match(tokenStore, /throw SecurityException\(/);
-  assert.match(tokenStore, /PRODUCTION_ORIGIN = "https:\/\/ficg-backend\.onrender\.com"/);
+  assert.match(tokenStore, /PRODUCTION_ORIGIN = "https:\/\/ficg-project\.onrender\.com"/);
   assert.match(tokenStore, /DECIMAL_OR_SHORT_IPV4_REGEX/);
   assert.match(tokenStore, /bare\.contains\(":"\)/);
   assert.match(tokenStore, /storage\.remove\(KEY_TOKEN\)/);
