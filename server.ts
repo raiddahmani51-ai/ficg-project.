@@ -544,6 +544,8 @@ function sanitizeUser(row: DbUserRow | Record<string, unknown>) {
   const id = String(r.id);
   const vip = resolveServerVerifiedVip(id);
   const minor = isRowMinor(r);
+  const profileTheme = safeParseJson<Record<string, unknown>>(r.profile_theme_json, {});
+  if (!Boolean(r.is_celebrity_verified)) profileTheme.bgThemeId = '';
   return {
     id,
     username: String(r.username),
@@ -559,7 +561,6 @@ function sanitizeUser(row: DbUserRow | Record<string, unknown>) {
     platforms: parsePlatformsJson(r.platforms_json),
     isMinor: minor,
     isVip: vip.isVip,
-    isCelebrityVerified: Boolean(r.is_celebrity_verified),
     vipPlanCode: vip.planCode,
     vipExpiresAt: vip.expiresAt,
     avatarColor: String(r.avatar_color || '#EC4899'),
@@ -570,7 +571,7 @@ function sanitizeUser(row: DbUserRow | Record<string, unknown>) {
     level: Number(r.level || 1),
     dailyStreak: Number(r.daily_streak || 0),
     socialLinks: safeParseJson<Record<string, string>>(r.social_links_json, {}),
-    profileTheme: safeParseJson<Record<string, unknown>>(r.profile_theme_json, {}),
+    profileTheme,
     featuredAchievements: safeParseJson<string[]>(r.featured_achievements_json, []),
     allowDmFrom: minor
       ? String(r.allow_dm_from) === 'nobody'
@@ -858,7 +859,6 @@ function mapPostRow(r: Record<string, unknown>, likedSet?: Set<string>) {
     authorAvatarUrl: String(r.avatar_url || ''),
     authorAccountType: String(r.account_type || (isChild ? 'child' : 'personal')),
     authorIsVip: Boolean(r.is_vip),
-    authorIsCelebrityVerified: Boolean(r.is_celebrity_verified),
     authorIsCreator: Boolean(r.author_is_creator),
     authorLevel: Number(r.level || 1),
     authorPlatforms: parsePlatformsJson(r.platforms_json),
