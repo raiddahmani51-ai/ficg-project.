@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -73,6 +74,30 @@ fun HomeScreen(
     var publishing by remember { mutableStateOf(false) }
     var feedbackMsg by remember { mutableStateOf("") }
     var actionNotice by remember { mutableStateOf("") }
+    var savedPostIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var postReactions by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var postReactionCounts by remember { mutableStateOf<Map<String, Map<String, Int>>>(emptyMap()) }
+    var hiddenPostIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var newPostsCount by remember { mutableIntStateOf(0) }
+    var knownPostIds by remember { mutableStateOf<Set<String>?>(null) }
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(user?.id) {
+        if (user == null) savedPostIds = emptySet()
+        else runCatching { api.fetchSavedPostIds() }.onSuccess { savedPostIds = it }
+    }
+    LaunchedEffect(posts) {
+        val incomingIds = posts.map { it.id }.toSet()
+        if (incomingIds.isNotEmpty()) {
+            val known = knownPostIds
+            if (known == null) knownPostIds = incomingIds
+            else {
+                val added = incomingIds - known
+                if (added.isNotEmpty()) newPostsCount += added.size
+                knownPostIds = known + incomingIds
+            }
+        }
+    }
 
     var translatedMap by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var translatingPostKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -91,8 +116,8 @@ fun HomeScreen(
         selectedImageUri = uri
     }
 
-    val visiblePosts = remember(posts, selectedGameFilter) {
-        if (selectedGameFilter == "all") posts else posts.filter { it.gameId == selectedGameFilter }
+    val visiblePosts = remember(posts, selectedGameFilter, hiddenPostIds) {
+        posts.filter { post -> (selectedGameFilter == "all" || post.gameId == selectedGameFilter) && post.id !in hiddenPostIds }
     }
 
     fun countryDisplay(code: String, fallback: String): String {
@@ -101,10 +126,24 @@ fun HomeScreen(
     }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        if (newPostsCount > 0) {
+            item {
+                Button(
+                    onClick = {
+                        newPostsCount = 0
+                        coroutine.launch { listState.animateScrollToItem(0) }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = FicgPurple)
+                ) { Text(if (language == "ar") "$newPostsCount منشور جديد — اعرض الأحدث" else "$newPostsCount new posts — show latest") }
+            }
+        }
+
         // Hero Banner
         item {
             Box(
@@ -444,6 +483,7 @@ fun HomeScreen(
                                     isVip = post.authorIsVip,
                                     platforms = post.authorPlatforms,
                                     isSpecialFollower = post.isSpecialFollower,
+                                    isCreator = post.authorIsCreator,
                                     accountType = post.authorAccountType,
                                     level = post.authorLevel,
                                     language = language
@@ -519,6 +559,12 @@ fun HomeScreen(
                                 }) {
                                     Icon(Icons.Default.Clear, contentDescription = s.block, tint = FicgRose, modifier = Modifier.size(18.dp))
                                 }
+                                IconButton(onClick = {
+                                    hiddenPostIds = hiddenPostIds + post.id
+                                    actionNotice = if (language == "ar") "تم إخفاء المنشور من خلاصتك" else "Post hidden from your feed"
+                                }) {
+                                    Icon(Icons.Default.VisibilityOff, contentDescription = if (language == "ar") "إخفاء المنشور" else "Hide post", tint = FicgMuted, modifier = Modifier.size(18.dp))
+                                }
                             }
                         }
                     }
@@ -586,6 +632,34 @@ fun HomeScreen(
                         }
                     }
 
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        listOf("❤️", "🔥", "😂", "😮").forEach { emoji ->
+                            TextButton(
+                                onClick = {
+                                    if (user == null) onNavigateToAuth()
+                                    else coroutine.launch {
+                                        runCatching { api.togglePostReaction(post.id, emoji) }
+                                            .onSuccess { (reaction, counts) ->
+                                                postReactions = postReactions + (post.id to reaction)
+                                                postReactionCounts = postReactionCounts + (post.id to counts)
+                                            }
+                                    }
+                                },
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    "$emoji ${postReactionCounts[post.id]?.get(emoji) ?: 0}",
+                                    fontSize = 11.sp,
+                                    color = if (postReactions[post.id] == emoji) FicgPink else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
                     HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
 
                     Row(
@@ -644,6 +718,19 @@ fun HomeScreen(
                         }
 
                         TextButton(onClick = {
+                            if (user == null) { onNavigateToAuth(); return@TextButton }
+                            coroutine.launch {
+                                runCatching { api.toggleSavedPost(post.id) }
+                                    .onSuccess { saved ->
+                                        savedPostIds = if (saved) savedPostIds + post.id else savedPostIds - post.id
+                                        actionNotice = if (saved) (if (language == "ar") "تم حفظ المنشور" else "Post saved") else (if (language == "ar") "تمت إزالة المنشور من المحفوظات" else "Post unsaved")
+                                    }
+                            }
+                        }) {
+                            Icon(if (post.id in savedPostIds) Icons.Default.Bookmark else Icons.Default.BookmarkBorder, contentDescription = if (language == "ar") "حفظ المنشور" else "Save post", tint = FicgPurpleGlow, modifier = Modifier.size(16.dp))
+                        }
+
+                        TextButton(onClick = {
                             val sendIntent = Intent(Intent.ACTION_SEND).apply {
                                 putExtra(Intent.EXTRA_TEXT, "${post.authorDisplayName} (${post.gameName}): ${post.content}")
                                 type = "text/plain"
@@ -653,6 +740,7 @@ fun HomeScreen(
                             Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                         }
                     }
+
                 }
             }
         }

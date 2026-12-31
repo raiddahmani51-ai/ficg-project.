@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type express from 'express';
 import {GoogleGenAI} from '@google/genai';
+import {deleteUploadedMedia, getMediaStorageInfo, getUploadedMedia, saveUploadedMedia} from './storage.ts';
 import {
   computeLevelFromXp,
   db,
@@ -52,6 +53,7 @@ export interface RouteContextHelpers {
     recordFailure?: boolean,
     clear?: boolean
   ) => {allowed: boolean; retryAfterSec: number};
+  safeCleanupUnusedMedia: (url: string, ownerUserId: string) => void;
 }
 
 const FORBIDDEN_STORE_TERMS = [
@@ -150,6 +152,22 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     return false;
   }
 
+  app.post('/api/posts/:id/reaction', (req, res) => {
+    const session = requireAuth(req, res);
+    if (!session) return;
+    const allowed = new Set(['❤️', '🔥', '😂', '😮']);
+    const reaction = String((req.body as Record<string, unknown>)?.reaction || '');
+    if (!allowed.has(reaction)) { res.status(400).json({error:'تفاعل غير صالح'}); return; }
+    const post = db.prepare('SELECT id, author_id, moderation_status FROM community_posts WHERE id = ?').get(req.params.id) as {id:string;author_id:string;moderation_status:string}|undefined;
+    if (!post || (post.moderation_status !== 'active' && post.author_id !== session.userId) || !h.canViewUserContent(session.userId, post.author_id)) { res.status(404).json({error:'المنشور غير متاح'}); return; }
+    const current = db.prepare('SELECT reaction FROM post_reactions WHERE post_id = ? AND user_id = ?').get(post.id, session.userId) as {reaction:string}|undefined;
+    let selected = '';
+    if (current?.reaction === reaction) db.prepare('DELETE FROM post_reactions WHERE post_id = ? AND user_id = ?').run(post.id, session.userId);
+    else { db.prepare('INSERT INTO post_reactions (post_id,user_id,reaction,created_at) VALUES (?,?,?,?) ON CONFLICT(post_id,user_id) DO UPDATE SET reaction=excluded.reaction,created_at=excluded.created_at').run(post.id,session.userId,reaction,new Date().toISOString()); selected = reaction; }
+    const counts = db.prepare('SELECT reaction, COUNT(*) AS count FROM post_reactions WHERE post_id = ? GROUP BY reaction').all(post.id) as Array<{reaction:string;count:number}>;
+    res.json({reaction:selected, counts:Object.fromEntries(counts.map((r)=>[r.reaction,Number(r.count)]))});
+  });
+
   // ==================== 1. PROFILES, FOLLOW REQUESTS, PINNING, REPOSTS ====================
 
   app.get('/api/profiles/:usernameOrId', (req, res) => {
@@ -218,11 +236,45 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
         )
         .all(ownerId) as Record<string, unknown>[];
 
-      reposts = db
+      const repostRows = db
         .prepare(
-          `SELECT r.* FROM reposts r WHERE r.user_id = ? ORDER BY r.created_at DESC LIMIT 20`
+          `SELECT
+             r.id, r.target_type, r.target_id, r.created_at,
+             COALESCE(v.author_id, p.author_id, '') AS original_author_id,
+             COALESCE(v.title, p.content, '') AS content_title,
+             COALESCE(v.caption, '') AS caption,
+             COALESCE(v.video_url, p.media_url, '') AS media_url,
+             COALESCE(v.cover_url, '') AS cover_url,
+             COALESCE(v.game_id, p.game_id, '') AS game_id,
+             COALESCE(g.name, '') AS game_name,
+             COALESCE(u.username, '') AS original_username,
+             COALESCE(u.display_name, '') AS original_display_name,
+             COALESCE(u.avatar_url, '') AS original_avatar_url
+           FROM reposts r
+           LEFT JOIN short_videos v ON r.target_type = 'video' AND v.id = r.target_id AND v.moderation_status = 'active'
+           LEFT JOIN community_posts p ON r.target_type = 'post' AND p.id = r.target_id AND p.moderation_status = 'active'
+           LEFT JOIN games g ON g.id = COALESCE(v.game_id, p.game_id)
+           LEFT JOIN users u ON u.id = COALESCE(v.author_id, p.author_id)
+           WHERE r.user_id = ?
+           ORDER BY r.created_at DESC LIMIT 20`
         )
         .all(ownerId) as Record<string, unknown>[];
+      reposts = repostRows
+        .filter((r) => Boolean(r.original_author_id) && h.canViewUserContent(session?.userId, String(r.original_author_id)))
+        .map((r) => ({
+          id: String(r.id),
+          target_type: String(r.target_type),
+          target_id: String(r.target_id),
+          created_at: String(r.created_at),
+          title: String(r.content_title || ''),
+          caption: String(r.caption || ''),
+          media_url: String(r.media_url || ''),
+          cover_url: String(r.cover_url || ''),
+          game_name: String(r.game_name || ''),
+          original_username: String(r.original_username || ''),
+          original_display_name: String(r.original_display_name || ''),
+          original_avatar_url: String(r.original_avatar_url || ''),
+        }));
 
       highlights = (
         db
@@ -508,13 +560,14 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     const session = requireAuth(req, res);
     if (!session) return;
     const post = db
-      .prepare('SELECT author_id FROM community_posts WHERE id = ?')
-      .get(req.params.id) as {author_id: string} | undefined;
+      .prepare('SELECT author_id, media_url FROM community_posts WHERE id = ?')
+      .get(req.params.id) as {author_id: string; media_url: string} | undefined;
     if (!post || (post.author_id !== session.userId && session.role !== 'admin')) {
       res.status(403).json({error: 'غير مصرح لك بحذف هذا المنشور'});
       return;
     }
     db.prepare('DELETE FROM community_posts WHERE id = ?').run(req.params.id);
+    if (post.media_url) h.safeCleanupUnusedMedia(post.media_url, post.author_id);
     res.json({ok: true});
   });
 
@@ -522,13 +575,15 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     const session = requireAuth(req, res);
     if (!session) return;
     const vid = db
-      .prepare('SELECT author_id FROM short_videos WHERE id = ?')
-      .get(req.params.id) as {author_id: string} | undefined;
+      .prepare('SELECT author_id, video_url, cover_url FROM short_videos WHERE id = ?')
+      .get(req.params.id) as {author_id: string; video_url: string; cover_url: string} | undefined;
     if (!vid || (vid.author_id !== session.userId && session.role !== 'admin')) {
       res.status(403).json({error: 'غير مصرح لك بحذف هذا الفيديو'});
       return;
     }
     db.prepare('DELETE FROM short_videos WHERE id = ?').run(req.params.id);
+    if (vid.video_url) h.safeCleanupUnusedMedia(vid.video_url, vid.author_id);
+    if (vid.cover_url && vid.cover_url !== vid.video_url) h.safeCleanupUnusedMedia(vid.cover_url, vid.author_id);
     res.json({ok: true});
   });
 
@@ -1102,14 +1157,15 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
   app.delete('/api/stories/:id', (req, res) => {
     const session = requireAuth(req, res);
     if (!session) return;
-    const story = db.prepare('SELECT author_id FROM stories WHERE id = ?').get(req.params.id) as
-      | {author_id: string}
+    const story = db.prepare('SELECT author_id, media_url FROM stories WHERE id = ?').get(req.params.id) as
+      | {author_id: string; media_url: string}
       | undefined;
     if (!story || story.author_id !== session.userId) {
       res.status(403).json({error: 'غير مصرح'});
       return;
     }
     db.prepare('DELETE FROM stories WHERE id = ?').run(req.params.id);
+    if (story.media_url) h.safeCleanupUnusedMedia(story.media_url, story.author_id);
     res.json({ok: true});
   });
 
@@ -1595,8 +1651,8 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     const session = requireAuth(req, res);
     if (!session) return;
     const existing = db
-      .prepare('SELECT id, user_id FROM video_drafts WHERE id = ?')
-      .get(req.params.id) as {id: string; user_id: string} | undefined;
+      .prepare('SELECT id, user_id, server_media_url FROM video_drafts WHERE id = ?')
+      .get(req.params.id) as {id: string; user_id: string; server_media_url: string} | undefined;
     if (!existing) {
       res.status(404).json({error: 'المسودة غير موجودة'});
       return;
@@ -1606,6 +1662,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
       return;
     }
     db.prepare('DELETE FROM video_drafts WHERE id = ? AND user_id = ?').run(existing.id, session.userId);
+    if (existing.server_media_url) h.safeCleanupUnusedMedia(existing.server_media_url, existing.user_id);
     res.json({ok: true});
   });
 
@@ -1663,6 +1720,70 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     }
   });
 
+  app.get('/api/saved/posts', (req, res) => {
+    const session = requireAuth(req, res);
+    if (!session) return;
+    const savedRows = db.prepare(
+      `SELECT sp.created_at AS saved_at, p.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, u.is_celebrity_verified,
+              (EXISTS (SELECT 1 FROM community_posts cp WHERE cp.author_id = u.id AND cp.moderation_status = 'active') OR EXISTS (SELECT 1 FROM short_videos cv WHERE cv.author_id = u.id AND cv.moderation_status = 'active')) AS author_is_creator,
+              u.level, u.platforms_json, u.country_name, g.name AS game_name
+       FROM saved_posts sp JOIN community_posts p ON p.id = sp.post_id
+       JOIN users u ON u.id = p.author_id LEFT JOIN games g ON g.id = p.game_id
+       WHERE sp.user_id = ? AND p.moderation_status = 'active' ORDER BY sp.created_at DESC LIMIT 100`
+    ).all(session.userId) as Array<Record<string, unknown>>;
+    const posts = savedRows
+      .filter((post) => h.canViewUserContent(session.userId, String(post.author_id || '')))
+      .map((post) => ({
+        ...post,
+        authorId: String(post.author_id || ''),
+        authorUsername: String(post.username || ''),
+        authorDisplayName: String(post.display_name || ''),
+        authorAvatarColor: String(post.avatar_color || '#EC4899'),
+        authorAvatarUrl: String(post.avatar_url || ''),
+        authorAccountType: String(post.account_type || 'personal'),
+        authorIsVip: Boolean(post.is_vip),
+                authorIsCreator: Boolean(post.author_is_creator),
+        authorLevel: Number(post.level || 1),
+        authorPlatforms: h.parsePlatformsJson(post.platforms_json),
+        gameId: String(post.game_id || ''),
+        gameName: String(post.game_name || post.game_id || ''),
+        countryCode: String(post.country_code || ''),
+        countryName: String(post.country_name || ''),
+        regionState: String(post.region_state || ''),
+        content: String(post.content || ''),
+        mediaUrl: String(post.media_url || ''),
+        mediaType: String(post.media_type || 'none'),
+        isTrending: Boolean(post.is_trending),
+        isPinned: Boolean(post.is_pinned),
+        isSpoiler: Boolean(post.is_spoiler),
+        commentsEnabled: post.allow_comments === undefined ? true : Boolean(post.allow_comments),
+        likesCount: Number(post.likes_count || 0),
+        commentsCount: Number(post.comments_count || 0),
+        repostsCount: Number(post.reposts_count || 0),
+        likedByMe: false,
+        createdAt: String(post.created_at || ''),
+      }));
+    res.json({posts});
+  });
+
+  app.post('/api/saved/posts', (req, res) => {
+    const session = requireAuth(req, res);
+    if (!session) return;
+    const postId = String((req.body as Record<string, unknown>)?.postId || '').trim();
+    if (!postId || postId.length > 128) { res.status(400).json({error: 'معرّف المنشور غير صالح'}); return; }
+    const post = db.prepare('SELECT id, author_id FROM community_posts WHERE id = ?').get(postId) as {id:string;author_id:string}|undefined;
+    if (!post) { res.status(404).json({error: 'المنشور غير موجود'}); return; }
+    if (!h.canViewUserContent(session.userId, post.author_id)) { res.status(403).json({error: 'غير مصرح بحفظ هذا المنشور'}); return; }
+    const exists = db.prepare('SELECT 1 FROM saved_posts WHERE user_id = ? AND post_id = ?').get(session.userId, postId);
+    if (exists) {
+      db.prepare('DELETE FROM saved_posts WHERE user_id = ? AND post_id = ?').run(session.userId, postId);
+      res.json({saved: false});
+    } else {
+      db.prepare('INSERT INTO saved_posts (user_id, post_id, created_at) VALUES (?, ?, ?)').run(session.userId, postId, new Date().toISOString());
+      res.json({saved: true});
+    }
+  });
+
   app.get('/api/sounds', (_req, res) => {
     const sounds = db.prepare('SELECT * FROM sounds WHERE is_licensed = 1 ORDER BY uses_count DESC').all();
     res.json({sounds});
@@ -1684,6 +1805,34 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
         new Date().toISOString()
       );
       res.json({saved: true});
+    }
+  });
+
+  // End-to-end object storage probe: upload, read-back, byte-compare, delete, and confirm absence.
+  app.post('/api/admin/storage/self-test', async (req, res) => {
+    if (!h.extractAdminSession(req)) {
+      res.status(403).json({error: 'هذه العملية متاحة للإدارة فقط'});
+      return;
+    }
+    const storageInfo = getMediaStorageInfo();
+    let filename = '';
+    try {
+      const sample = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pWQAAAAASUVORK5CYII=', 'base64');
+      const uploaded = await saveUploadedMedia(sample, 'image/png');
+      filename = uploaded.url.split('/').pop() || '';
+      if (!filename) throw new Error('STORAGE_TEST_FILENAME_MISSING');
+      const downloaded = await getUploadedMedia(filename);
+      const readBackMatches = Boolean(downloaded && downloaded.buffer.equals(sample));
+      if (!readBackMatches) throw new Error('STORAGE_TEST_READBACK_MISMATCH');
+      await deleteUploadedMedia(filename);
+      const deleteConfirmed = (await getUploadedMedia(filename)) === null;
+      if (!deleteConfirmed) throw new Error('STORAGE_TEST_DELETE_FAILED');
+      res.json({ok: true, provider: storageInfo.provider, upload: true, readBackMatches, deleteConfirmed, persistentConfigured: storageInfo.persistentConfigured});
+    } catch (error) {
+      if (filename) {
+        try { await deleteUploadedMedia(filename); } catch { /* best-effort cleanup */ }
+      }
+      res.status(500).json({ok: false, provider: storageInfo.provider, persistentConfigured: storageInfo.persistentConfigured, error: error instanceof Error ? error.message : 'STORAGE_SELF_TEST_FAILED'});
     }
   });
 
@@ -1722,7 +1871,18 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
           profileTheme,
           xpNotice: 'نقاط XP تفتح مكافآت تجميلية داخل المنصة فقط ولا تُحوّل إلى أموال.',
         };
-      }
+        // Repair historical accounts too: unlock every non-seasonal item already earned by level.
+      // Previously this happened only when XP was granted, so users whose level predated the catalog
+      // (or whose catalog was seeded later) could see an empty cosmetics shelf forever.
+      const eligibleCosmetics = db
+        .prepare('SELECT id FROM cosmetics_catalog WHERE is_seasonal = 0 AND min_level <= ?')
+        .all(Number(u.level || 1)) as {id: string}[];
+      const unlockCosmetic = db.prepare(
+        'INSERT OR IGNORE INTO user_cosmetics (user_id, cosmetic_id, unlocked_at) VALUES (?, ?, ?)'
+      );
+      const unlockedAt = new Date().toISOString();
+      for (const cosmetic of eligibleCosmetics) unlockCosmetic.run(session.userId, cosmetic.id, unlockedAt);
+
       unlockedCosmeticIds = (
         db.prepare('SELECT cosmetic_id FROM user_cosmetics WHERE user_id = ?').all(session.userId) as {
           cosmetic_id: string;
@@ -1737,6 +1897,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
           .prepare('SELECT action_key FROM xp_ledger WHERE user_id = ? AND created_at LIKE ?')
           .all(session.userId, `${todayPrefix}%`) as {action_key: string}[]
       ).map((r) => r.action_key);
+      }
     }
 
     const joinedChallengeIds = new Set<string>(
@@ -1754,6 +1915,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     const equippedFrameId = String(profileTheme.frameId || '');
     const equippedBgThemeId = String(profileTheme.bgThemeId || '');
     const equippedCoverId = String(profileTheme.coverId || '');
+    const equippedBadgeId = String(profileTheme.badgeId || '');
 
     const season = seasonRow
       ? {
@@ -1800,7 +1962,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
       const minLevel = Number(cos.min_level || 1);
       const vipRequired = Boolean(cos.is_seasonal);
       const unlocked = unlockedCosmeticIds.includes(id) || (!vipRequired && userLevel >= minLevel);
-      const equipped = equippedFrameId === id || equippedBgThemeId === id || equippedCoverId === id;
+      const equipped = equippedFrameId === id || equippedBgThemeId === id || equippedCoverId === id || equippedBadgeId === id;
       return {
         ...cos,
         title,
@@ -1821,6 +1983,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
       challenges,
       cosmetics,
       userStats,
+      profileTheme,
       xp: userStats ? Number(userStats.xp || 0) : 0,
       level: userLevel,
       dailyStreak: userStats ? Number(userStats.dailyStreak || 0) : 0,
@@ -1913,22 +2076,61 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     let nextFrameId = body.frameId !== undefined ? String(body.frameId) : current.frameId;
     let nextBgThemeId = body.bgThemeId !== undefined ? String(body.bgThemeId) : current.bgThemeId;
     let nextCoverId = body.coverId !== undefined ? String(body.coverId) : current.coverId;
+    let nextBadgeId = current.badgeId;
 
     if (body.cosmeticId !== undefined) {
       const cosId = String(body.cosmeticId || '').trim();
       const cos = db
-        .prepare('SELECT id, kind FROM cosmetics_catalog WHERE id = ?')
-        .get(cosId) as {id: string; kind: string} | undefined;
+         .prepare('SELECT id, kind, min_level, is_seasonal FROM cosmetics_catalog WHERE id = ?')
+        .get(cosId) as {id: string; kind: string; min_level: number; is_seasonal: number} | undefined;
       if (!cos) {
         res.status(404).json({error: 'العنصر التجميلي غير موجود'});
+        return;
+      }
+      const existingUnlock = db.prepare('SELECT 1 FROM user_cosmetics WHERE user_id = ? AND cosmetic_id = ?').get(session.userId, cosId);
+      const earnedByLevel = !cos.is_seasonal && Number(u.level || 1) >= Number(cos.min_level || 1);
+      // Restore level-earned cosmetics for older accounts even if the overview endpoint was never opened.
+      if (!existingUnlock && earnedByLevel) {
+        db.prepare('INSERT OR IGNORE INTO user_cosmetics (user_id, cosmetic_id, unlocked_at) VALUES (?, ?, ?)').run(session.userId, cosId, new Date().toISOString());
+      }
+      if (!existingUnlock && !earnedByLevel) {
+        res.status(403).json({error: 'يجب فتح هذا التزيين أولاً عبر XP أو مكافأة الموسم'});
         return;
       }
       if (cos.kind === 'frame') {
         nextFrameId = cos.id;
       } else if (cos.kind === 'cover') {
         nextCoverId = cos.id;
+      } else if (cos.kind === 'badge') {
+        nextBadgeId = cos.id;
       } else {
         nextBgThemeId = cos.id;
+      }
+    }
+
+    // Legacy clients may still send direct slot IDs; apply the same catalog and level checks.
+    const directSlots = [
+      {value: body.frameId, expectedKind: 'frame'},
+      {value: body.bgThemeId, expectedKind: 'theme'},
+      {value: body.coverId, expectedKind: 'cover'},
+    ].filter((slot) => slot.value !== undefined && String(slot.value || '').trim() !== '');
+    for (const slot of directSlots) {
+      const requestedId = String(slot.value || '').trim();
+      const directCosmetic = db
+         .prepare('SELECT id, kind, min_level, is_seasonal FROM cosmetics_catalog WHERE id = ?')
+        .get(requestedId) as {id: string; kind: string; min_level: number; is_seasonal: number} | undefined;
+      if (!directCosmetic || directCosmetic.kind !== slot.expectedKind) {
+        res.status(400).json({error: 'معرّف التزيين غير صالح'});
+        return;
+      }
+      const directUnlock = db.prepare('SELECT 1 FROM user_cosmetics WHERE user_id = ? AND cosmetic_id = ?').get(session.userId, requestedId);
+      const directEarned = !directCosmetic.is_seasonal &&
+        Number(u.level || 1) >= Number(directCosmetic.min_level || 1);
+      if (!directUnlock && directEarned) {
+        db.prepare('INSERT OR IGNORE INTO user_cosmetics (user_id, cosmetic_id, unlocked_at) VALUES (?, ?, ?)').run(session.userId, requestedId, new Date().toISOString());
+      } else if (!directUnlock) {
+        res.status(403).json({error: 'يجب فتح هذا التزيين أولاً عبر XP أو مكافأة الموسم'});
+        return;
       }
     }
 
@@ -1937,6 +2139,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
       frameId: nextFrameId,
       bgThemeId: nextBgThemeId,
       coverId: nextCoverId,
+      badgeId: nextBadgeId,
       sectionOrder: Array.isArray(body.sectionOrder) ? body.sectionOrder.map(String) : current.sectionOrder,
     };
     db.prepare('UPDATE users SET profile_theme_json = ? WHERE id = ?').run(

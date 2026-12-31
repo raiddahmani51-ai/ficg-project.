@@ -35,6 +35,7 @@ data class UserProfile(
     val vipPlanCode: String? = null,
     val vipExpiresAt: String? = null,
     val avatarColor: String,
+    val avatarUrl: String = "",
     val bio: String,
     val xp: Int = 0,
     val level: Int = 1,
@@ -111,6 +112,7 @@ data class CommunityPost(
     val authorDisplayName: String,
     val authorAvatarColor: String,
     val authorIsVip: Boolean,
+    val authorIsCreator: Boolean = false,
     val authorAccountType: String = "personal",
     val authorLevel: Int = 1,
     val isSpecialFollower: Boolean = false,
@@ -157,6 +159,7 @@ data class ShortVideo(
     val authorDisplayName: String,
     val authorAvatarColor: String,
     val authorIsVip: Boolean,
+    val authorIsCreator: Boolean = false,
     val authorAccountType: String = "personal",
     val authorLevel: Int = 1,
     val isSpecialFollower: Boolean = false,
@@ -624,7 +627,14 @@ data class CosmeticItem(
     val vipRequired: Boolean,
     val previewColor: String,
     val unlocked: Boolean,
-    val equipped: Boolean
+    val equipped: Boolean,
+)
+
+data class ProfileTheme(
+    val frameId: String = "",
+    val bgThemeId: String = "",
+    val coverId: String = "",
+    val badgeId: String = ""
 )
 
 data class GamificationOverview(
@@ -634,7 +644,8 @@ data class GamificationOverview(
     val claimedToday: Boolean,
     val quests: List<QuestItem>,
     val challenges: List<ChallengeItem>,
-    val cosmetics: List<CosmeticItem>
+    val cosmetics: List<CosmeticItem>,
+    val profileTheme: ProfileTheme = ProfileTheme()
 )
 
 data class ReleaseItem(
@@ -726,4 +737,16 @@ data class SyncManifest(
     val releaseLabel: String,
     val lastWeeklyPublishedAt: String,
     val lastClientSyncedAt: String = ""
+)
+
+
+data class ProfileRepost(
+    val id: String,
+    val targetType: String,
+    val targetId: String,
+    val title: String,
+    val caption: String,
+    val gameName: String,
+    val originalUsername: String,
+    val originalDisplayName: String
 )

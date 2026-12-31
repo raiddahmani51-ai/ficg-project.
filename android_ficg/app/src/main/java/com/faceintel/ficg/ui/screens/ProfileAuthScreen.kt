@@ -1,5 +1,13 @@
 package com.faceintel.ficg.ui.screens
 
+import android.content.Intent
+import android.util.Base64
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +68,8 @@ fun ProfileAuthScreen(
     val s = getStrings(language)
     val extra = getExtraStrings(language)
     val coroutine = rememberCoroutineScope()
+    val context = LocalContext.current
+    var avatarBusy by remember { mutableStateOf(false) }
 
     var mode by remember { mutableStateOf("register") }
     var identifier by remember { mutableStateOf("") }
@@ -94,11 +105,16 @@ fun ProfileAuthScreen(
     var vipPlans by remember { mutableStateOf<List<VipPlan>>(emptyList()) }
     var vipFeedback by remember { mutableStateOf("") }
     var vipLoading by remember { mutableStateOf(false) }
+    var gamification by remember { mutableStateOf<GamificationOverview?>(null) }
+    var gamificationLoading by remember { mutableStateOf(false) }
+    var gamificationMessage by remember { mutableStateOf("") }
 
     var blockedUsers by remember { mutableStateOf<List<BlockedUserItem>>(emptyList()) }
     var followRequests by remember { mutableStateOf<List<FollowRequestItem>>(emptyList()) }
     var draftsList by remember { mutableStateOf<List<DraftItem>>(emptyList()) }
     var savedVideos by remember { mutableStateOf<List<ShortVideo>>(emptyList()) }
+    var savedPosts by remember { mutableStateOf<List<CommunityPost>>(emptyList()) }
+    var repostsList by remember { mutableStateOf<List<ProfileRepost>>(emptyList()) }
     var sessionsList by remember { mutableStateOf<List<UserSessionItem>>(emptyList()) }
     var currentPw by remember { mutableStateOf("") }
     var newPw by remember { mutableStateOf("") }
@@ -112,6 +128,34 @@ fun ProfileAuthScreen(
     var errorMsg by remember { mutableStateOf("") }
     var successMsg by remember { mutableStateOf("") }
 
+    val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null && user != null) {
+            coroutine.launch {
+                avatarBusy = true
+                errorMsg = ""
+                try {
+                    val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+                    if (mime !in listOf("image/jpeg", "image/png", "image/webp")) {
+                        throw ApiException("ERR_UNSUPPORTED_IMAGE_FORMAT", "Unsupported image format")
+                    }
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: throw ApiException("ERR_INVALID_IMAGE", "Could not read image")
+                    if (bytes.size > 8 * 1024 * 1024) throw ApiException("ERR_IMAGE_TOO_LARGE", "Image too large")
+                    val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
+                    val updated = api.updateAvatar(mime, encoded)
+                    onUserChange(updated)
+                    successMsg = if (language == "ar") "تم تحديث صورة الملف الشخصي" else "Profile photo updated"
+                } catch (e: Exception) {
+                    val code = if (e is ApiException) e.errorCode else (e.message ?: "ERR_INVALID_IMAGE")
+                    errorMsg = translateErrorCode(code, language)
+                } finally {
+                    avatarBusy = false
+                }
+            }
+        }
+    }
+
+
     val activeCountry = countries.find { it.code == if (user != null) editCountryCode else countryCode } ?: countries.first()
     fun countryName(c: CountryOption): String = if (language == "ar") c.nameAr else c.nameEn
 
@@ -119,17 +163,28 @@ fun ProfileAuthScreen(
         if (user != null) {
             runCatching { api.fetchVipStatus() }.onSuccess { vipStatus = it }
             runCatching { api.fetchVipPlans() }.onSuccess { vipPlans = it.plans }
+            gamificationLoading = true
+            runCatching { api.fetchGamificationOverview() }
+                .onSuccess { gamification = it }
+                .onFailure { gamificationMessage = if (language == "ar") "تعذر تحميل XP والتزيينات. أعد المحاولة." else "Could not load XP and cosmetics. Retry." }
+            gamificationLoading = false
             runCatching { api.fetchBlockedUsers() }.onSuccess { blockedUsers = it }
             runCatching { api.fetchFollowRequests() }.onSuccess { followRequests = it }
             runCatching { api.fetchDrafts() }.onSuccess { draftsList = it }
             runCatching { api.fetchSavedVideos() }.onSuccess { savedVideos = it }
+            runCatching { api.fetchSavedPosts() }.onSuccess { savedPosts = it }
+            runCatching { api.fetchProfileReposts(user.id) }.onSuccess { repostsList = it }
             runCatching { api.fetchSessions() }.onSuccess { sessionsList = it }
         } else {
             vipStatus = null
+            gamification = null
+            gamificationMessage = ""
             blockedUsers = emptyList()
             followRequests = emptyList()
             draftsList = emptyList()
             savedVideos = emptyList()
+            savedPosts = emptyList()
+            repostsList = emptyList()
             sessionsList = emptyList()
         }
     }
@@ -491,18 +546,40 @@ fun ProfileAuthScreen(
             // Active Player Profile (with Golden VIP frame when server-verified VIP)
             item {
                 val vipFrame = vipStatus?.isVip ?: user.isVip
+                val equippedTheme = gamification?.profileTheme
+                val frameColor = when (equippedTheme?.frameId) {
+                    "frame-neon-violet" -> Color(0xFF9333EA)
+                    "frame-cyber-pink" -> Color(0xFFEC4899)
+                    "frame-champion-emerald" -> Color(0xFF10B981)
+                    else -> null
+                }
+                val profileSurface = if (equippedTheme?.bgThemeId == "theme-obsidian-pro") Color(0xFF130F21) else MaterialTheme.colorScheme.surface
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surface,
+                    color = profileSurface,
+                    contentColor = if (equippedTheme?.bgThemeId == "theme-obsidian-pro") Color.White else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .fillMaxWidth()
                         .border(
-                            if (vipFrame) 2.dp else 1.dp,
-                            if (vipFrame) FicgGold else FicgPink.copy(alpha = 0.3f),
+                            if (vipFrame || frameColor != null) 2.dp else 1.dp,
+                            if (vipFrame) FicgGold else frameColor ?: FicgPink.copy(alpha = 0.3f),
                             RoundedCornerShape(16.dp)
                         )
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (!equippedTheme?.coverId.isNullOrBlank()) {
+                            val coverBrush = if (equippedTheme?.coverId == "cover-citadel-glow") {
+                                Brush.horizontalGradient(listOf(Color(0xFF0891B2), Color(0xFF7C3AED), Color(0xFFBE185D)))
+                            } else {
+                                Brush.horizontalGradient(listOf(Color(0xFF312E81), Color(0xFF7C3AED), Color(0xFFBE185D)))
+                            }
+                            Box(
+                                modifier = Modifier.fillMaxWidth().height(72.dp).clip(RoundedCornerShape(10.dp)).background(coverBrush),
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                Text(if (language == "ar") "غلاف الملف الشخصي" else "PROFILE COVER", modifier = Modifier.padding(horizontal = 12.dp), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            }
+                        }
                         if (vipFrame) {
                             Box(
                                 modifier = Modifier
@@ -532,16 +609,36 @@ fun ProfileAuthScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(54.dp)
+                                        .size(64.dp)
                                         .clip(CircleShape)
                                         .background(parseHexColor(user.avatarColor))
-                                        .then(if (vipFrame) Modifier.border(2.5.dp, FicgGold, CircleShape) else Modifier),
+                                        .then(if (vipFrame) Modifier.border(2.5.dp, FicgGold, CircleShape) else if (frameColor != null) Modifier.border(2.5.dp, frameColor, CircleShape) else Modifier)
+                                        .clickable(enabled = !avatarBusy) { avatarPicker.launch("image/*") },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(user.displayName.take(2).uppercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                    if (user.avatarUrl.isNotBlank()) {
+                                        AsyncImage(
+                                            model = ImageRequest.Builder(context)
+                                                .data(api.resolveMediaUrl(user.avatarUrl))
+                                                .apply { store.getSessionToken()?.let { addHeader("Authorization", "Bearer $it") } }
+                                                .crossfade(true)
+                                                .build(),
+                                            contentDescription = if (language == "ar") "صورة الملف الشخصي" else "Profile photo",
+                                            modifier = Modifier.fillMaxSize().clip(CircleShape)
+                                        )
+                                    } else {
+                                        Text(user.displayName.take(2).uppercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                    }
+                                    if (avatarBusy) {
+                                        CircularProgressIndicator(modifier = Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
+                                    }
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(user.displayName, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                    if (!equippedTheme?.badgeId.isNullOrBlank()) {
+                                        Text(if (language == "ar") "★ وسام الموسم" else "★ Season badge", color = FicgGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                    Text(if (language == "ar") "اضغط على الصورة لتغييرها" else "Tap photo to change", fontSize = 10.sp, color = FicgPink)
                                     Text("@${user.username} · Lv.${user.level} (${user.xp} XP)", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     UserBadgesRow(
                                         isVip = vipFrame,
@@ -791,6 +888,81 @@ fun ProfileAuthScreen(
                 }
             }
 
+            // XP Progress, Daily Streak and Profile Cosmetics
+            item {
+                Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth().border(1.dp, FicgPurple.copy(alpha = 0.4f), RoundedCornerShape(16.dp))) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Column {
+                                Text(if (language == "ar") "مستوى اللاعب والتزيينات" else "Player XP & Cosmetics", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = FicgPurpleGlow)
+                                Text("LV ${gamification?.level ?: user.level} · ${gamification?.xp ?: user.xp} XP", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text("🔥 ${gamification?.dailyStreak ?: user.dailyStreak}", color = FicgGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        }
+                        val xpValue = gamification?.xp ?: user.xp
+                        val progress = ((xpValue % 100) / 100f).coerceIn(0f, 1f)
+                        Box(modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                            Box(modifier = Modifier.fillMaxWidth(progress).fillMaxHeight().background(Brush.horizontalGradient(listOf(FicgPurple, FicgPink))))
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(enabled = !gamificationLoading && gamification?.claimedToday != true, onClick = {
+                                coroutine.launch {
+                                    gamificationLoading = true
+                                    gamificationMessage = ""
+                                    runCatching { api.claimDailyStreak() }.onSuccess { gamificationMessage = if (language == "ar") "ربحت 30 XP! أحسنت." else "You earned 30 XP!" }.onFailure { gamificationMessage = it.message ?: "Could not claim reward" }
+                                    runCatching { api.fetchGamificationOverview() }.onSuccess { gamification = it }
+                                    gamificationLoading = false
+                                }
+                            }, modifier = Modifier.weight(1f)) { Text(if (gamification?.claimedToday == true) (if (language == "ar") "تم استلام مكافأة اليوم" else "Claimed today") else (if (language == "ar") "استلام 30 XP" else "Claim 30 XP"), fontSize = 10.sp) }
+                            OutlinedButton(enabled = !gamificationLoading, onClick = {
+                                coroutine.launch {
+                                    gamificationLoading = true
+                                    runCatching { api.fetchGamificationOverview() }.onSuccess { gamification = it; gamificationMessage = "" }.onFailure { gamificationMessage = it.message ?: "Refresh failed" }
+                                    gamificationLoading = false
+                                }
+                            }) { Text(if (language == "ar") "تحديث" else "Refresh", fontSize = 10.sp) }
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val cardText = "FACE INTEL COMMUNITY GAMING • ${user.displayName} • Level ${gamification?.level ?: user.level} • ${gamification?.xp ?: user.xp} XP • ${gamification?.dailyStreak ?: user.dailyStreak} day streak"
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, cardText)
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, if (language == "ar") "مشاركة بطاقة اللاعب" else "Share player card"))
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (language == "ar") "مشاركة بطاقة اللاعب" else "Share player card", fontSize = 11.sp)
+                        }
+                        if (gamificationMessage.isNotBlank()) Text(gamificationMessage, fontSize = 11.sp, color = FicgMuted)
+                        if (gamificationLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        Text(if (language == "ar") "التزيينات" else "Cosmetics", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        val cosmetics = gamification?.cosmetics.orEmpty()
+                        if (cosmetics.isEmpty()) {
+                            Text(if (gamificationLoading) (if (language == "ar") "جارٍ التحميل…" else "Loading…") else (if (language == "ar") "لا توجد عناصر محمّلة. اضغط تحديث." else "No items loaded. Tap Refresh."), fontSize = 11.sp, color = FicgMuted)
+                        } else {
+                            cosmetics.forEach { cosmetic ->
+                                Row(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), RoundedCornerShape(10.dp)).padding(9.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Box(modifier = Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(if (cosmetic.previewColor.startsWith("#")) parseHexColor(cosmetic.previewColor) else FicgPurple))
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(cosmetic.name, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(when { cosmetic.equipped -> if (language == "ar") "مفعّل" else "Equipped"; cosmetic.unlocked -> if (language == "ar") "متاح للتفعيل" else "Unlocked"; else -> if (language == "ar") "يفتح في المستوى ${cosmetic.minLevel}" else "Unlocks at level ${cosmetic.minLevel}" }, fontSize = 9.sp, color = if (cosmetic.unlocked) FicgGreen else FicgMuted)
+                                    }
+                                    TextButton(enabled = cosmetic.unlocked && !cosmetic.equipped && !gamificationLoading, onClick = {
+                                        coroutine.launch {
+                                            gamificationLoading = true
+                                            runCatching { api.equipCosmetic(cosmetic.id) }.onSuccess { gamificationMessage = if (language == "ar") "تم تفعيل التزيين." else "Cosmetic equipped." }.onFailure { gamificationMessage = it.message ?: "Could not equip cosmetic" }
+                                            runCatching { api.fetchGamificationOverview() }.onSuccess { gamification = it }
+                                            gamificationLoading = false
+                                        }
+                                    }) { Text(if (cosmetic.equipped) (if (language == "ar") "مفعّل" else "On") else if (cosmetic.unlocked) (if (language == "ar") "تفعيل" else "Equip") else (if (language == "ar") "مقفل" else "Locked"), fontSize = 10.sp) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             // Follow Requests Inbox (for Private Accounts)
             if (followRequests.isNotEmpty()) {
                 item {
@@ -835,7 +1007,7 @@ fun ProfileAuthScreen(
                     modifier = Modifier.fillMaxWidth().border(1.dp, FicgPurple.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("${extra.creatorStudioTitle} (${draftsList.size} · ${savedVideos.size})", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text("${extra.creatorStudioTitle} (${draftsList.size} · ${savedVideos.size + savedPosts.size})", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         draftsList.forEach { d ->
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Text("📝 ${d.title.ifBlank { d.content.take(30) }}", fontSize = 12.sp, modifier = Modifier.weight(1f))
@@ -850,6 +1022,48 @@ fun ProfileAuthScreen(
                         }
                         savedVideos.take(5).forEach { sv ->
                             Text("🔖 ${sv.title} (@${sv.authorUsername})", fontSize = 12.sp, color = FicgMuted)
+                        }
+                        if (savedPosts.isNotEmpty()) {
+                            Text(if (language == "ar") "المنشورات المحفوظة (${savedPosts.size})" else "Saved posts (${savedPosts.size})", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = FicgPurpleGlow)
+                            savedPosts.take(5).forEach { saved ->
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text("🔖 ${saved.content.ifBlank { saved.gameName }.take(64)}", fontSize = 11.sp, modifier = Modifier.weight(1f), maxLines = 2)
+                                    TextButton(onClick = {
+                                        coroutine.launch {
+                                            runCatching { api.toggleSavedPost(saved.id) }.onSuccess {
+                                                savedPosts = savedPosts.filterNot { it.id == saved.id }
+                                            }
+                                        }
+                                    }) { Text(if (language == "ar") "إزالة" else "Remove", color = FicgRose, fontSize = 10.sp) }
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("${if (language == "ar") "إعادات النشر" else "Reposts"} (${repostsList.size})", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = FicgRose)
+                        if (repostsList.isEmpty()) {
+                            Text(if (language == "ar") "لا توجد إعادات نشر بعد" else "No reposts yet", fontSize = 11.sp, color = FicgMuted)
+                        } else {
+                            repostsList.forEach { repost ->
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), RoundedCornerShape(10.dp)).padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    Text(
+                                        if (repost.targetType == "video") {
+                                            if (language == "ar") "🎬 فيديو مُعاد نشره" else "🎬 Reposted video"
+                                        } else {
+                                            if (language == "ar") "📝 منشور مُعاد نشره" else "📝 Reposted post"
+                                        },
+                                        fontSize = 10.sp, color = FicgRose, fontWeight = FontWeight.Bold
+                                    )
+                                    Text(repost.title.ifBlank { if (language == "ar") "محتوى بدون عنوان" else "Untitled content" }, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    if (repost.caption.isNotBlank()) Text(repost.caption, fontSize = 11.sp, color = FicgMuted, maxLines = 2)
+                                    Text(
+                                        "@${repost.originalUsername} · ${repost.gameName}",
+                                        fontSize = 10.sp, color = FicgMuted
+                                    )
+                                }
+                            }
                         }
                     }
                 }

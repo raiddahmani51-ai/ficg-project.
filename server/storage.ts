@@ -26,18 +26,66 @@ function getNeonFiles(): Files | null {
   return neonFiles;
 }
 
-export async function getUploadedMedia(filename: string): Promise<{buffer: Buffer; mimeType: string} | null> {
+export async function deleteUploadedMedia(filename: string): Promise<void> {
+  const safeName = path.basename(filename);
+  if (!safeName || safeName !== filename) return;
+
   const files = getNeonFiles();
-  if (!files) return null;
+  if (files) {
+    const key = `uploads/${safeName}`;
+    if (await files.exists(key)) await files.delete(key);
+    return;
+  }
+
+  const objectUploadUrl = (process.env.MEDIA_OBJECT_UPLOAD_URL || '').trim();
+  const objectPublicBase = (process.env.MEDIA_OBJECT_PUBLIC_URL || '').trim();
+  const objectAuthHeader = (process.env.MEDIA_OBJECT_AUTH_TOKEN || '').trim();
+  if (objectUploadUrl && objectPublicBase) {
+    const objectBase = objectUploadUrl.endsWith('/') ? objectUploadUrl.slice(0, -1) : objectUploadUrl;
+    const target = `${objectBase}/${safeName}`;
+    const headers: Record<string, string> = {};
+    if (objectAuthHeader) headers.Authorization = `Bearer ${objectAuthHeader}`;
+    const response = await fetch(target, {method: 'DELETE', headers});
+    if (!response.ok && response.status !== 404) throw new Error('OBJECT_STORAGE_DELETE_FAILED');
+    return;
+  }
+
+  const destination = resolveUploadsFilePath(safeName);
+  if (destination) await fs.promises.rm(destination, {force: true});
+}
+
+export async function getUploadedMedia(filename: string): Promise<{buffer: Buffer; mimeType: string} | null> {
+  const safeName = path.basename(filename);
+  if (!safeName || safeName !== filename) return null;
+  const files = getNeonFiles();
 
   const key = 'uploads/' + filename;
-  if (!await files.exists(key)) return null;
+  if (files) {
+    if (!await files.exists(key)) return null;
+    const file = await files.download(key);
+    return {
+      buffer: Buffer.from(await file.arrayBuffer()),
+      mimeType: file.contentType || 'application/octet-stream',
+    };
+  }
 
-  const file = await files.download(key);
-  return {
-    buffer: Buffer.from(await file.arrayBuffer()),
-    mimeType: file.contentType || 'application/octet-stream',
-  };
+  // External object storage uploads use MEDIA_OBJECT_PUBLIC_URL as their read base.
+  const objectPublicBase = (process.env.MEDIA_OBJECT_PUBLIC_URL || '').trim();
+  if (objectPublicBase) {
+    const objectAuthHeader = (process.env.MEDIA_OBJECT_AUTH_TOKEN || '').trim();
+    const headers: Record<string, string> = {};
+    if (objectAuthHeader) headers.Authorization = `Bearer ${objectAuthHeader}`;
+    const base = objectPublicBase.endsWith('/') ? objectPublicBase.slice(0, -1) : objectPublicBase;
+    const response = await fetch(`${base}/${encodeURIComponent(filename)}`, {headers});
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error('OBJECT_STORAGE_DOWNLOAD_FAILED');
+    return {
+      buffer: Buffer.from(await response.arrayBuffer()),
+      mimeType: response.headers.get('content-type') || 'application/octet-stream',
+    };
+  }
+
+  return null;
 }
 
 export interface MediaUploadResult {
@@ -65,7 +113,8 @@ export function getMediaStorageInfo() {
   const neonConfigured = hasNeonStorageConfig();
   const objectStorageBase = (process.env.MEDIA_OBJECT_UPLOAD_URL || '').trim();
   const persistentDiskPath = (process.env.PERSISTENT_DATA_DIR || process.env.DATA_DIR || '').trim();
-  const provider: 'object-storage' | 'persistent-disk' | 'local' = neonConfigured || objectStorageBase
+  const objectStorageConfigured = neonConfigured || Boolean(objectStorageBase && (process.env.MEDIA_OBJECT_PUBLIC_URL || '').trim());
+  const provider: 'object-storage' | 'persistent-disk' | 'local' = objectStorageConfigured
     ? 'object-storage'
     : persistentDiskPath
       ? 'persistent-disk'
@@ -80,6 +129,7 @@ export function getMediaStorageInfo() {
       region: Boolean(process.env.AWS_REGION?.trim()),
     },
     persistentConfigured: provider !== 'local',
+    objectStorageConfigured,
     maxImageBytes: MAX_IMAGE_BYTES,
     maxVideoBytes: MAX_VIDEO_BYTES,
     allowedImageTypes: ['image/jpeg', 'image/png', 'image/webp'],

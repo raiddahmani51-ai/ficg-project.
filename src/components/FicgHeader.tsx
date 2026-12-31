@@ -589,8 +589,20 @@ export function FicgHeader({
           </nav>
         </div>
 
-        {/* Mobile Quick Hub Strip (Explore/AI, Clubs & Live, Marketplace, GTA 6) */}
+        {/* Mobile Quick Hub Strip (Games, Explore, Community, Marketplace) */}
         <div className="md:hidden flex items-center gap-1.5 overflow-x-auto px-3 pb-2 border-t border-slate-200/50 dark:border-white/5 pt-1.5">
+          <button
+            type="button"
+            onClick={() => onSelectTab('games')}
+            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
+              activeTab === 'games'
+                ? 'bg-[#7C3AED] text-white'
+                : 'bg-slate-200/70 dark:bg-[#161129] text-slate-700 dark:text-[#C4B5FD]'
+            }`}
+          >
+            <Gamepad2 className="h-3 w-3" />
+            <span>{t.navGamesShort}</span>
+          </button>
           <button
             type="button"
             onClick={() => onSelectTab('explore')}
@@ -626,17 +638,6 @@ export function FicgHeader({
           >
             <ShoppingBag className="h-3 w-3" />
             <span>{t.navMarketplace}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onSelectTab('gta6')}
-            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
-              activeTab === 'gta6'
-                ? 'bg-[#7C3AED] text-white'
-                : 'bg-slate-200/70 dark:bg-[#161129] text-slate-700 dark:text-[#C4B5FD]'
-            }`}
-          >
-            <span>{t.navGta6}</span>
           </button>
         </div>
       </div>

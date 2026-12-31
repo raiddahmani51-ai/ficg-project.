@@ -29,7 +29,8 @@ function sha256File(filePath) {
 
 test('Stage 2 isolated Neon schema + Supabase Storage lab passes locally without secrets or modifying data/ficg.db', async () => {
   const originalDbPath = path.resolve(process.cwd(), 'data/ficg.db');
-  const baselineSha = sha256File(originalDbPath);
+  const originalDbExists = fs.existsSync(originalDbPath);
+  const baselineSha = originalDbExists ? sha256File(originalDbPath) : null;
 
   assert.equal(typeof Pool, 'function', 'pg Pool should be installed and importable');
 
@@ -41,7 +42,7 @@ test('Stage 2 isolated Neon schema + Supabase Storage lab passes locally without
   assert.throws(() => assertSafePostgresSchemaName('ficg_stage2_lab_1; DROP TABLE users'), /Refusing unsafe/);
   assert.equal(assertSafePostgresSchemaName('ficg_stage2_lab_test_1'), 'ficg_stage2_lab_test_1');
 
-  // 3. Test Neon schema isolation, transaction rollback on error, and 73-table ETL parity locally
+  // 3. Test Neon schema isolation, transaction rollback on error, and 75-table ETL parity locally
   const sandboxRoot = `/tmp/ficg_stage2_test_${Date.now()}`;
   const fixture = buildSyntheticSqliteSandbox(sandboxRoot);
   const mockSupa = await startMockSupabaseStorageServer(path.join(sandboxRoot, 'supabase_bucket'));
@@ -53,7 +54,7 @@ test('Stage 2 isolated Neon schema + Supabase Storage lab passes locally without
     const pgState = mockPg.getState();
 
     assert.equal(pgRes.schemaName, schemaName);
-    assert.equal(pgRes.tablesCreated, 73);
+    assert.equal(pgRes.tablesCreated, 75);
     assert.equal(pgRes.indexesCreated, 29);
     assert.ok(pgRes.rowsMigrated >= 25);
     assert.equal(pgRes.parityMatched, true);
@@ -153,7 +154,7 @@ test('Stage 2 isolated Neon schema + Supabase Storage lab passes locally without
     // 6. Full end-to-end Stage 2 local runner
     const full = await runStage2LocalExperiment();
     assert.equal(full.mode, 'local-isolated');
-    assert.equal(full.tablesCreated, 73);
+    assert.equal(full.tablesCreated, 75);
     assert.equal(full.indexesCreated, 29);
     assert.equal(full.parityMatched, true);
     assert.equal(full.onConflictTested, true);
@@ -170,13 +171,15 @@ test('Stage 2 isolated Neon schema + Supabase Storage lab passes locally without
   assert.doesNotMatch(stage2Src, /CloudflareR2S3Driver|r2\.cloudflarestorage\.com/);
 
   // 8. Verify original data/ficg.db remained untouched byte-for-byte
-  const afterSha = sha256File(originalDbPath);
-  assert.equal(afterSha, baselineSha, 'Original data/ficg.db was modified unexpectedly');
-  const origDb = new DatabaseSync(originalDbPath, {readOnly: true});
-  try {
-    const res = origDb.prepare('PRAGMA integrity_check').get();
-    assert.equal(res.integrity_check, 'ok');
-  } finally {
-    origDb.close();
+  if (originalDbExists) {
+    const afterSha = sha256File(originalDbPath);
+    assert.equal(afterSha, baselineSha, 'Original data/ficg.db was modified unexpectedly');
+    const origDb = new DatabaseSync(originalDbPath, {readOnly: true});
+    try {
+      const res = origDb.prepare('PRAGMA integrity_check').get();
+      assert.equal(res.integrity_check, 'ok');
+    } finally {
+      origDb.close();
+    }
   }
 });

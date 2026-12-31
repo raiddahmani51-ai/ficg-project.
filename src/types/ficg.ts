@@ -61,7 +61,7 @@ export interface UserProfile {
   level?: number;
   dailyStreak?: number;
   socialLinks?: Record<string, string>;
-  profileTheme?: {frameId?: string; bgThemeId?: string; sectionOrder?: string[]};
+  profileTheme?: {frameId?: string; bgThemeId?: string; coverId?: string; badgeId?: string; sectionOrder?: string[]};
   featuredAchievements?: string[];
   allowDmFrom: string;
   allowFriendRequestsFrom?: string;
@@ -136,6 +136,7 @@ export interface CommunityPost {
   authorAvatarUrl?: string;
   authorAccountType?: AccountType;
   authorIsVip: boolean;
+  authorIsCreator?: boolean;
   authorLevel?: number;
   authorPlatforms: PlatformName[];
   gameId: string;
@@ -184,6 +185,7 @@ export interface ShortVideo {
   authorAvatarUrl?: string;
   authorAccountType?: AccountType;
   authorIsVip: boolean;
+  authorIsCreator?: boolean;
   authorLevel?: number;
   authorPlatforms: PlatformName[];
   gameId: string;

@@ -206,13 +206,14 @@ fun UserBadgesRow(
     platforms: List<String>,
     maxPlatforms: Int = 3,
     isSpecialFollower: Boolean = false,
+    isCreator: Boolean = false,
     accountType: String = "personal",
     level: Int = 1,
     language: String = "ar",
     modifier: Modifier = Modifier
 ) {
     val visiblePlatforms = platforms.filter { it.isNotBlank() }.distinct().take(maxPlatforms)
-    if (!isVip && !isSpecialFollower && accountType == "personal" && level <= 1 && visiblePlatforms.isEmpty()) return
+    if (!isVip && !isSpecialFollower && !isCreator && accountType == "personal" && level <= 1 && visiblePlatforms.isEmpty()) return
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -223,6 +224,15 @@ fun UserBadgesRow(
         }
         if (isSpecialFollower) {
             SpecialFollowerBadge()
+        }
+        if (isCreator) {
+            Surface(shape = RoundedCornerShape(6.dp), color = Color(0xFFEC4899).copy(alpha = 0.12f), modifier = Modifier.border(1.dp, Color(0xFFEC4899).copy(alpha = 0.45f), RoundedCornerShape(6.dp))) {
+                Row(modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Star, contentDescription = "Creator", tint = Color(0xFFEC4899), modifier = Modifier.size(10.dp))
+                    Spacer(Modifier.width(3.dp))
+                    Text(if (language == "ar") "صانع محتوى" else "Creator", color = Color(0xFFEC4899), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         }
         AccountTypeBadge(accountType = accountType, language = language)
         LevelBadge(level = level)

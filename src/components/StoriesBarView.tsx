@@ -983,7 +983,7 @@ export function StoriesBarView({
                         : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-[#D1D5DB]'
                     }`}
                   >
-                    {p}
+                    {p === 'public' ? (language === 'ar' ? 'عام' : 'Public') : p === 'followers' ? (language === 'ar' ? 'المتابعون' : 'Followers') : (language === 'ar' ? 'الأصدقاء المقربون' : 'Close friends')}
                   </button>
                 ))}
               </div>

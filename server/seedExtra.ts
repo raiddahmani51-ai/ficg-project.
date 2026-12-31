@@ -66,6 +66,17 @@ export const SEED_COSMETICS = [
     isSeasonal: 0,
   },
   {
+    id: 'theme-spectrum',
+    kind: 'theme',
+    code: 'spectrum',
+    titleAr: 'ثيم الطيف',
+    titleEn: 'Spectrum Theme',
+    titleFr: 'Thème Spectre',
+    previewValue: 'linear-gradient(135deg,#06B6D4,#7C3AED,#EC4899)',
+    minLevel: 1,
+    isSeasonal: 0,
+  },
+  {
     id: 'badge-season-founder',
     kind: 'badge',
     code: 'season_founder',

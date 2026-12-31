@@ -1157,6 +1157,7 @@ private fun ReelPageItem(
                 platforms = video.authorPlatforms,
                 maxPlatforms = 3,
                 isSpecialFollower = video.isSpecialFollower,
+                isCreator = video.authorIsCreator,
                 accountType = video.authorAccountType,
                 level = video.authorLevel,
                 language = language

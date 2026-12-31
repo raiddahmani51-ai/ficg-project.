@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import {DatabaseSync} from 'node:sqlite';
 import {Pool} from 'pg';
 import {computeTopologicalTableOrder} from './etl_sqlite_to_pg.ts';
@@ -280,7 +281,7 @@ export async function runStage2NeonSchemaAndEtl(
 }
 
 export async function runStage2LocalExperiment(): Promise<Stage2LabReport> {
-  const sandboxRoot = `${process.env.TMPDIR}/ficg_stage2_lab_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+  const sandboxRoot = path.join(os.tmpdir(), `ficg_stage2_lab_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`);
   fs.mkdirSync(sandboxRoot, {recursive: true});
 
   const mockSupabase = await startMockSupabaseStorageServer(path.join(sandboxRoot, 'supabase_store'));
@@ -371,7 +372,7 @@ export async function runStage2LiveWhenAuthorized(): Promise<Stage2LabReport> {
     );
   }
 
-  const sandboxRoot = `${process.env.TMPDIR}/ficg_stage2_live_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+  const sandboxRoot = path.join(os.tmpdir(), `ficg_stage2_live_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`);
   fs.mkdirSync(sandboxRoot, {recursive: true});
 
   let schemaName = `ficg_stage2_lab_${Date.now()}`;

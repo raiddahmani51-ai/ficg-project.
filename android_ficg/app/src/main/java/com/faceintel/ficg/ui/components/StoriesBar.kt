@@ -457,7 +457,7 @@ fun StoriesBar(
                             FilterChip(
                                 selected = storyPrivacy == "friends",
                                 onClick = { storyPrivacy = "friends" },
-                                label = { Text(s.friendsOnly, fontSize = 11.sp) }
+                                label = { Text(if (language == "ar") "الأصدقاء المقربون" else "Close friends", fontSize = 11.sp) }
                             )
                         }
                         if (storyNotice.isNotBlank()) {

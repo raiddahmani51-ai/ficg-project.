@@ -15,7 +15,7 @@ import {
   uploadsDir,
 } from './server/db.ts';
 import {COUNTRIES} from './server/seedData.ts';
-import {getMediaStorageInfo, getUploadedMedia, resolveUploadsFilePath, saveUploadedMedia} from './server/storage.ts';
+import {deleteUploadedMedia, getMediaStorageInfo, getUploadedMedia, resolveUploadsFilePath, saveUploadedMedia} from './server/storage.ts';
 import {registerExtendedRoutes} from './server/routesExtra.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -544,6 +544,8 @@ function sanitizeUser(row: DbUserRow | Record<string, unknown>) {
   const id = String(r.id);
   const vip = resolveServerVerifiedVip(id);
   const minor = isRowMinor(r);
+  const profileTheme = safeParseJson<Record<string, unknown>>(r.profile_theme_json, {});
+  if (!Boolean(r.is_celebrity_verified)) profileTheme.bgThemeId = '';
   return {
     id,
     username: String(r.username),
@@ -569,7 +571,7 @@ function sanitizeUser(row: DbUserRow | Record<string, unknown>) {
     level: Number(r.level || 1),
     dailyStreak: Number(r.daily_streak || 0),
     socialLinks: safeParseJson<Record<string, string>>(r.social_links_json, {}),
-    profileTheme: safeParseJson<Record<string, unknown>>(r.profile_theme_json, {}),
+    profileTheme,
     featuredAchievements: safeParseJson<string[]>(r.featured_achievements_json, []),
     allowDmFrom: minor
       ? String(r.allow_dm_from) === 'nobody'
@@ -613,7 +615,7 @@ function normalizeAssetPurpose(raw: unknown): string {
   return VALID_ASSET_PURPOSES.has(val) ? val : 'general';
 }
 
-function safeCleanupUnusedAvatar(oldUrl: string, ownerUserId: string): void {
+function safeCleanupUnusedMedia(oldUrl: string, ownerUserId: string): void {
   const cleanUrl = String(oldUrl || '').trim();
   if (!cleanUrl || !cleanUrl.startsWith('/uploads/')) return;
   const filename = path.basename(cleanUrl);
@@ -675,21 +677,13 @@ function safeCleanupUnusedAvatar(oldUrl: string, ownerUserId: string): void {
   );
   if (otherAssetOwner) return;
 
-  const nonAvatarAsset = Boolean(
-    db
-      .prepare("SELECT 1 FROM media_assets WHERE url = ? AND owner_id = ? AND asset_purpose NOT IN ('avatar', 'general') LIMIT 1")
-      .get(cleanUrl, ownerUserId)
-  );
-  if (nonAvatarAsset) return;
-
-  db.prepare('DELETE FROM media_assets WHERE url = ? AND owner_id = ?').run(cleanUrl, ownerUserId);
-  try {
-    if (fs.existsSync(resolved)) {
-      fs.unlinkSync(resolved);
-    }
-  } catch {
-    // ignore filesystem unlink error so profile updates remain non-blocking
-  }
+  void deleteUploadedMedia(filename)
+    .then(() => {
+      db.prepare('DELETE FROM media_assets WHERE url = ? AND owner_id = ?').run(cleanUrl, ownerUserId);
+    })
+    .catch((error) => {
+      console.error('[FICG] Failed to clean up unused media; keeping its asset record for retry:', error instanceof Error ? error.message : 'unknown error');
+    });
 }
 
 function getBlockedUserIds(userId: string | undefined): Set<string> {
@@ -865,6 +859,7 @@ function mapPostRow(r: Record<string, unknown>, likedSet?: Set<string>) {
     authorAvatarUrl: String(r.avatar_url || ''),
     authorAccountType: String(r.account_type || (isChild ? 'child' : 'personal')),
     authorIsVip: Boolean(r.is_vip),
+    authorIsCreator: Boolean(r.author_is_creator),
     authorLevel: Number(r.level || 1),
     authorPlatforms: parsePlatformsJson(r.platforms_json),
     gameId: String(r.game_id),
@@ -905,6 +900,7 @@ function mapVideoRow(r: Record<string, unknown>, likedSet?: Set<string>) {
     authorAvatarUrl: String(r.avatar_url || ''),
     authorAccountType: String(isChild ? 'child' : r.account_type || 'personal'),
     authorIsVip: Boolean(r.is_vip),
+    authorIsCreator: Boolean(r.author_is_creator),
     authorLevel: Number(r.level || 1),
     authorPlatforms: parsePlatformsJson(r.platforms_json),
     gameId: String(r.game_id),
@@ -1076,7 +1072,7 @@ async function startServer() {
         );
         db.prepare('UPDATE users SET avatar_url = ? WHERE id = ?').run(result.url, session.userId);
         if (oldAvatarUrl && oldAvatarUrl !== result.url) {
-          safeCleanupUnusedAvatar(oldAvatarUrl, session.userId);
+          safeCleanupUnusedMedia(oldAvatarUrl, session.userId);
         }
         const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(session.userId) as unknown as DbUserRow;
         res.json({ok: true, avatarUrl: result.url, user: sanitizeUser(updated)});
@@ -1730,7 +1726,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
 
     const oldAvatarUrl = String(existing.avatar_url || '');
     if (body.avatarUrl !== undefined && oldAvatarUrl && oldAvatarUrl !== avatarUrl) {
-      safeCleanupUnusedAvatar(oldAvatarUrl, session.userId);
+      safeCleanupUnusedMedia(oldAvatarUrl, session.userId);
     }
 
     const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(session.userId) as unknown as DbUserRow;
@@ -1790,7 +1786,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
 
       db.prepare('UPDATE users SET avatar_url = ? WHERE id = ?').run(result.url, session.userId);
       if (oldAvatarUrl && oldAvatarUrl !== result.url) {
-        safeCleanupUnusedAvatar(oldAvatarUrl, session.userId);
+        safeCleanupUnusedMedia(oldAvatarUrl, session.userId);
       }
 
       const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(session.userId) as unknown as DbUserRow;
@@ -1830,7 +1826,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
     const oldAvatarUrl = String(existing.avatar_url || '');
     db.prepare("UPDATE users SET avatar_url = '' WHERE id = ?").run(session.userId);
     if (oldAvatarUrl) {
-      safeCleanupUnusedAvatar(oldAvatarUrl, session.userId);
+      safeCleanupUnusedMedia(oldAvatarUrl, session.userId);
     }
 
     const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(session.userId) as unknown as DbUserRow;
@@ -2026,7 +2022,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
 
     const postRows = db
       .prepare(
-        `SELECT p.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, u.level, u.platforms_json, u.country_name, g.name as game_name
+        `SELECT p.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, u.is_celebrity_verified, (EXISTS (SELECT 1 FROM community_posts cp WHERE cp.author_id = u.id AND cp.moderation_status = 'active') OR EXISTS (SELECT 1 FROM short_videos cv WHERE cv.author_id = u.id AND cv.moderation_status = 'active')) AS author_is_creator, u.level, u.platforms_json, u.country_name, g.name as game_name
          FROM community_posts p
          JOIN users u ON u.id = p.author_id
          LEFT JOIN games g ON g.id = p.game_id
@@ -2042,7 +2038,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
 
     const videoRows = db
       .prepare(
-        `SELECT v.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_vip, u.level, u.platforms_json, g.name as game_name
+        `SELECT v.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_vip, u.is_celebrity_verified, (EXISTS (SELECT 1 FROM community_posts cp WHERE cp.author_id = u.id AND cp.moderation_status = 'active') OR EXISTS (SELECT 1 FROM short_videos cv WHERE cv.author_id = u.id AND cv.moderation_status = 'active')) AS author_is_creator, u.level, u.platforms_json, g.name as game_name
          FROM short_videos v
          JOIN users u ON u.id = v.author_id
          LEFT JOIN games g ON g.id = v.game_id
@@ -2206,12 +2202,12 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
     const whereSql = `WHERE ${whereClauses.join(' AND ')}`;
     const rows = db
       .prepare(
-        `SELECT p.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, u.level, u.platforms_json, u.country_name, g.name as game_name
+        `SELECT p.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, u.is_celebrity_verified, (EXISTS (SELECT 1 FROM community_posts cp WHERE cp.author_id = u.id AND cp.moderation_status = 'active') OR EXISTS (SELECT 1 FROM short_videos cv WHERE cv.author_id = u.id AND cv.moderation_status = 'active')) AS author_is_creator, u.level, u.platforms_json, u.country_name, g.name as game_name
          FROM community_posts p
          JOIN users u ON u.id = p.author_id
          LEFT JOIN games g ON g.id = p.game_id
          ${whereSql}
-         ORDER BY p.created_at DESC
+         ORDER BY p.is_pinned DESC, p.created_at DESC
          LIMIT 50`
       )
       .all(...params) as Record<string, unknown>[];
@@ -2249,6 +2245,14 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
     const content = String(body.content || '').trim();
     const gameId = String(body.gameId || 'gta6');
     const mediaUrl = sanitizeUrl(String(body.mediaUrl || ''));
+    const requestedMediaType = String(body.mediaType || '').toLowerCase();
+    const mediaType = mediaUrl
+      ? requestedMediaType === 'image' || requestedMediaType === 'video'
+        ? requestedMediaType
+        : /\.(mp4|webm)$/i.test(mediaUrl)
+          ? 'video'
+          : 'image'
+      : 'none';
     const isSpoiler = body.isSpoiler ? 1 : 0;
     const rawAllowComments =
       body.allowComments !== undefined ? body.allowComments : body.commentsEnabled;
@@ -2256,7 +2260,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
     const allowRepost = body.allowRepost === false ? 0 : 1;
     const extractedTags = Array.from(new Set((content.match(/#[\p{L}\p{N}_]+/gu) || []).slice(0, 8)));
 
-    if (content.length < 3 || content.length > 1000) {
+    if ((content.length < 3 && !mediaUrl) || content.length > 1000) {
       res.status(400).json({
         error: 'محتوى المنشور يجب أن يكون بين 3 و1000 حرف',
         errorCode: 'ERR_POST_LENGTH',
@@ -2286,7 +2290,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
       safeRegion,
       content,
       mediaUrl,
-      mediaUrl ? (/\.(mp4|webm)$/i.test(mediaUrl) ? 'video' : 'image') : 'none',
+      mediaType,
       isSpoiler,
       allowComments,
       allowRepost,
@@ -2519,7 +2523,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
     const whereSql = `WHERE ${whereClauses.join(' AND ')}`;
     const rows = db
       .prepare(
-        `SELECT v.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, u.level, u.platforms_json, g.name as game_name
+        `SELECT v.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, u.is_celebrity_verified, (EXISTS (SELECT 1 FROM community_posts cp WHERE cp.author_id = u.id AND cp.moderation_status = 'active') OR EXISTS (SELECT 1 FROM short_videos cv WHERE cv.author_id = u.id AND cv.moderation_status = 'active')) AS author_is_creator, u.level, u.platforms_json, g.name as game_name
          FROM short_videos v
          JOIN users u ON u.id = v.author_id
          LEFT JOIN games g ON g.id = v.game_id
@@ -4668,6 +4672,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
     isRowMinor,
     getClientIp,
     checkPasswordChangeRateLimit,
+    safeCleanupUnusedMedia,
   });
 
   // Return explicit JSON 404 for unknown API paths instead of falling through to SPA HTML
