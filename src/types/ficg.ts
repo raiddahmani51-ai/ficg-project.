@@ -51,6 +51,7 @@ export interface UserProfile {
   platforms: PlatformName[];
   isMinor: boolean;
   isVip: boolean;
+  isCelebrityVerified?: boolean;
   vipPlanCode?: string | null;
   vipExpiresAt?: string | null;
   avatarColor: string;
@@ -136,6 +137,7 @@ export interface CommunityPost {
   authorAvatarUrl?: string;
   authorAccountType?: AccountType;
   authorIsVip: boolean;
+  authorIsCelebrityVerified?: boolean;
   authorLevel?: number;
   authorPlatforms: PlatformName[];
   gameId: string;
