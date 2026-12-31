@@ -55,8 +55,9 @@ export async function deleteUploadedMedia(filename: string): Promise<void> {
 }
 
 export async function getUploadedMedia(filename: string): Promise<{buffer: Buffer; mimeType: string} | null> {
+  const safeName = path.basename(filename);
+  if (!safeName || safeName !== filename) return null;
   const files = getNeonFiles();
-  if (!files) return null;
 
   const key = 'uploads/' + filename;
   if (files) {
