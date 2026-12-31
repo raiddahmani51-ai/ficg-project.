@@ -903,6 +903,7 @@ function mapVideoRow(r: Record<string, unknown>, likedSet?: Set<string>) {
     authorAvatarUrl: String(r.avatar_url || ''),
     authorAccountType: String(isChild ? 'child' : r.account_type || 'personal'),
     authorIsVip: Boolean(r.is_vip),
+    authorIsCelebrityVerified: Boolean(r.is_celebrity_verified),
     authorLevel: Number(r.level || 1),
     authorPlatforms: parsePlatformsJson(r.platforms_json),
     gameId: String(r.game_id),
