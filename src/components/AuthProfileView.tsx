@@ -1,6 +1,9 @@
 import {
   Ban,
   BarChart3,
+  Award,
+  Flame,
+  Sparkles,
   Building2,
   Camera,
   CheckCircle2,
@@ -166,7 +169,7 @@ export function AuthProfileView({
 
   // Active Profile Section Tabs
   const [profileSection, setProfileSection] = useState<
-    'edit' | 'requests' | 'studio' | 'vip' | 'security'
+    'edit' | 'requests' | 'studio' | 'vip' | 'security' | 'rewards'
   >('edit');
 
   // Edit profile state
@@ -202,6 +205,11 @@ export function AuthProfileView({
   } | null>(null);
   const [savedVideos, setSavedVideos] = useState<Array<{id: string; title: string; game_name: string}>>([]);
   const [myReposts, setMyReposts] = useState<Array<{id: string; target_type: string; target_id: string; created_at: string; title?: string; caption?: string; media_url?: string; cover_url?: string; game_name?: string; original_username?: string; original_display_name?: string}>>([]);
+  const [gamification, setGamification] = useState<{
+    xp: number; level: number; dailyStreak: number; claimedToday: boolean;
+    cosmetics: Array<{id: string; kind: string; title: string; minLevel: number; unlocked: boolean; equipped: boolean; previewColor: string}>;
+  } | null>(null);
+  const [gamificationNotice, setGamificationNotice] = useState('');
   const [sessions, setSessions] = useState<UserSessionItem[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState('');
   const [curPwd, setCurPwd] = useState('');
@@ -305,6 +313,8 @@ export function AuthProfileView({
       setMyReposts(profRes.reposts || []);
       setSessions(sessRes.sessions || []);
       setCurrentSessionId(sessRes.currentSessionId || '');
+      const gameRes = await apiRequest<typeof gamification & Record<string, unknown>>('/api/gamification/overview').catch(() => null);
+      if (gameRes) setGamification(gameRes);
     } catch {
       // ignore offline
     }
@@ -1294,6 +1304,7 @@ export function AuthProfileView({
                   {id: 'studio', label: t.creatorStudioTitle, icon: BarChart3},
                   {id: 'vip', label: t.vipMembershipTitle, icon: Crown},
                   {id: 'security', label: t.securityCenterTitle, icon: KeyRound},
+                  {id: 'rewards', label: language === 'ar' ? 'XP والتزيينات' : 'XP & Style', icon: Award},
                 ] as const
               ).map((tab) => {
                 const Icon = tab.icon;
@@ -1593,6 +1604,28 @@ export function AuthProfileView({
                   ))}
                 </div>
               </div>
+            )}
+
+            {profileSection === 'rewards' && (
+              <section className="rounded-2xl border border-[#9333EA]/30 bg-white dark:bg-[#090612] p-5 space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2"><Award className="h-5 w-5 text-[#A855F7]" /><h2 className="text-base font-bold">{language === 'ar' ? 'مركز XP والتزيينات' : 'XP & Customization'}</h2></div>
+                  <span className="rounded-full bg-[#A855F7]/15 px-3 py-1 text-xs font-bold text-[#A855F7]">LV {gamification?.level ?? user?.level ?? 1}</span>
+                </div>
+                <div className="rounded-2xl bg-gradient-to-r from-[#4C1D95] to-[#BE185D] p-4 text-white">
+                  <div className="flex items-center justify-between text-xs"><span>{language === 'ar' ? 'رصيد الخبرة' : 'Experience'}</span><span>{gamification?.xp ?? user?.xp ?? 0} XP</span></div>
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-black/25"><div className="h-full rounded-full bg-white" style={{width: `${Math.max(0, Math.min(100, ((gamification?.xp ?? user?.xp ?? 0) % 100)))}%`}} /></div>
+                  <div className="mt-2 flex items-center gap-2 text-xs"><Flame className="h-4 w-4" />{language === 'ar' ? 'سلسلة الدخول:' : 'Daily streak:'} {gamification?.dailyStreak ?? user?.dailyStreak ?? 0}</div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" disabled={Boolean(gamification?.claimedToday)} onClick={async () => { try { const r = await apiRequest<{dailyStreak:number;xp:number}>('/api/gamification/daily-claim',{method:'POST'}); setGamificationNotice(language === 'ar' ? `ربحت 30 XP! سلسلة ${r.dailyStreak} يوم.` : `+30 XP! ${r.dailyStreak}-day streak.`); const fresh = await apiRequest<typeof gamification & Record<string, unknown>>('/api/gamification/overview'); setGamification(fresh); } catch (e) { setGamificationNotice(e instanceof Error ? e.message : ''); } }} className="rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#EC4899] px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{gamification?.claimedToday ? (language === 'ar' ? 'تم استلام مكافأة اليوم' : 'Daily reward claimed') : (language === 'ar' ? 'استلام 30 XP اليوم' : 'Claim 30 XP')}</button>
+                  <button type="button" onClick={() => { const text = `FICG • ${user?.displayName} • Level ${gamification?.level ?? user?.level ?? 1} • ${gamification?.xp ?? user?.xp ?? 0} XP`; if (navigator.share) void navigator.share({title:'FICG Player Card',text}).catch(()=>{}); else void navigator.clipboard?.writeText(text); }} className="rounded-xl border border-[#A855F7]/40 px-4 py-2 text-xs font-bold text-[#A855F7]">{language === 'ar' ? 'مشاركة بطاقة اللاعب' : 'Share player card'}</button>
+                </div>
+                {gamificationNotice && <p className="text-xs text-emerald-500">{gamificationNotice}</p>}
+                <div className="space-y-2"><h3 className="text-sm font-bold">{language === 'ar' ? 'التزيينات المتاحة' : 'Available cosmetics'}</h3>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">{(gamification?.cosmetics || []).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-white/10 p-3"><div className="flex min-w-0 items-center gap-2"><span className="h-8 w-8 shrink-0 rounded-lg border border-white/20" style={{background:item.previewColor.startsWith('#') ? item.previewColor : 'linear-gradient(135deg,#7C3AED,#EC4899)'}}/><div className="min-w-0"><div className="truncate text-xs font-semibold">{item.title}</div><div className="text-[10px] text-slate-500">{item.unlocked ? (language === 'ar' ? 'مفتوح' : 'Unlocked') : `Level ${item.minLevel}`}</div></div></div><button type="button" disabled={!item.unlocked || item.equipped} onClick={async()=>{try{await apiRequest('/api/cosmetics/equip',{method:'POST',body:JSON.stringify({cosmeticId:item.id})});const fresh=await apiRequest<typeof gamification & Record<string,unknown>>('/api/gamification/overview');setGamification(fresh);setGamificationNotice(language==='ar'?'تم تفعيل التزيين.':'Cosmetic equipped.');}catch(e){setGamificationNotice(e instanceof Error?e.message:'');}}} className="shrink-0 rounded-lg border border-[#A855F7]/40 px-2.5 py-1.5 text-[10px] font-bold text-[#A855F7] disabled:opacity-40">{item.equipped ? (language === 'ar' ? 'مفعّل' : 'Equipped') : item.unlocked ? (language === 'ar' ? 'تفعيل' : 'Equip') : (language === 'ar' ? 'مقفل' : 'Locked')}</button></div>)}</div>
+                </div>
+              </section>
             )}
 
             {/* Creator Studio, Drafts, Saved & Reposts */}
