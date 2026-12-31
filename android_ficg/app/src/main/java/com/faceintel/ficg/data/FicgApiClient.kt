@@ -558,6 +558,10 @@ class FicgApiClient(private val store: SecureTokenStore) {
         List(arr.length()) { i -> arr.optJSONObject(i)?.optString("id").orEmpty() }.filter { it.isNotBlank() }.toSet()
     }
 
+    suspend fun fetchSavedPosts(): List<CommunityPost> = withContext(Dispatchers.IO) {
+        parsePosts(executeJson("GET", "/api/saved/posts").optJSONArray("posts"))
+    }
+
     suspend fun fetchComments(postId: String): List<PostComment> = withContext(Dispatchers.IO) {
         val obj = executeJson("GET", "/api/posts/$postId/comments")
         val arr = obj.optJSONArray("comments") ?: JSONArray()
