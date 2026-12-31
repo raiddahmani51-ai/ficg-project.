@@ -1157,8 +1157,8 @@ export function grantXpSafely(
   dedupeKey: string,
   xpAmount: number
 ): {granted: boolean; xp: number; level: number} {
-  const user = db.prepare('SELECT xp, level FROM users WHERE id = ?').get(userId) as
-    | {xp: number; level: number}
+  const user = db.prepare('SELECT xp, level, is_celebrity_verified FROM users WHERE id = ?').get(userId) as
+    | {xp: number; level: number; is_celebrity_verified: number}
     | undefined;
   if (!user) return {granted: false, xp: 0, level: 1};
 
@@ -1194,8 +1194,8 @@ export function grantXpSafely(
 
   // Auto-unlock cosmetics matching user level
   const eligible = db
-    .prepare('SELECT id FROM cosmetics_catalog WHERE is_seasonal = 0 AND min_level <= ?')
-    .all(nextLevel) as {id: string}[];
+    .prepare('SELECT id FROM cosmetics_catalog WHERE is_seasonal = 0 AND min_level <= ? AND (celebrity_only = 0 OR ? = 1)')
+    .all(nextLevel, Number(user.is_celebrity_verified || 0)) as {id: string}[];
   const nowIso = new Date().toISOString();
   const insCos = db.prepare(
     'INSERT OR IGNORE INTO user_cosmetics (user_id, cosmetic_id, unlocked_at) VALUES (?, ?, ?)'
