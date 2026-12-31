@@ -103,6 +103,9 @@ fun ProfileAuthScreen(
     var vipPlans by remember { mutableStateOf<List<VipPlan>>(emptyList()) }
     var vipFeedback by remember { mutableStateOf("") }
     var vipLoading by remember { mutableStateOf(false) }
+    var gamification by remember { mutableStateOf<GamificationOverview?>(null) }
+    var gamificationLoading by remember { mutableStateOf(false) }
+    var gamificationMessage by remember { mutableStateOf("") }
 
     var blockedUsers by remember { mutableStateOf<List<BlockedUserItem>>(emptyList()) }
     var followRequests by remember { mutableStateOf<List<FollowRequestItem>>(emptyList()) }
@@ -157,6 +160,11 @@ fun ProfileAuthScreen(
         if (user != null) {
             runCatching { api.fetchVipStatus() }.onSuccess { vipStatus = it }
             runCatching { api.fetchVipPlans() }.onSuccess { vipPlans = it.plans }
+            gamificationLoading = true
+            runCatching { api.fetchGamificationOverview() }
+                .onSuccess { gamification = it }
+                .onFailure { gamificationMessage = if (language == "ar") "تعذر تحميل XP والتزيينات. أعد المحاولة." else "Could not load XP and cosmetics. Retry." }
+            gamificationLoading = false
             runCatching { api.fetchBlockedUsers() }.onSuccess { blockedUsers = it }
             runCatching { api.fetchFollowRequests() }.onSuccess { followRequests = it }
             runCatching { api.fetchDrafts() }.onSuccess { draftsList = it }
@@ -165,6 +173,8 @@ fun ProfileAuthScreen(
             runCatching { api.fetchSessions() }.onSuccess { sessionsList = it }
         } else {
             vipStatus = null
+            gamification = null
+            gamificationMessage = ""
             blockedUsers = emptyList()
             followRequests = emptyList()
             draftsList = emptyList()
@@ -598,6 +608,7 @@ fun ProfileAuthScreen(
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(user.displayName, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                    if (user.isCelebrityVerified) Text(if (language == "ar") "✓ شخصية مشهورة موثقة" else "✓ Celebrity verified", color = Color(0xFF38BDF8), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     Text(if (language == "ar") "اضغط على الصورة لتغييرها" else "Tap photo to change", fontSize = 10.sp, color = FicgPink)
                                     Text("@${user.username} · Lv.${user.level} (${user.xp} XP)", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     UserBadgesRow(
@@ -848,6 +859,68 @@ fun ProfileAuthScreen(
                 }
             }
 
+            // XP Progress, Daily Streak and Profile Cosmetics
+            item {
+                Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth().border(1.dp, FicgPurple.copy(alpha = 0.4f), RoundedCornerShape(16.dp))) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Column {
+                                Text(if (language == "ar") "مستوى اللاعب والتزيينات" else "Player XP & Cosmetics", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = FicgPurpleGlow)
+                                Text("LV ${gamification?.level ?: user.level} · ${gamification?.xp ?: user.xp} XP", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text("🔥 ${gamification?.dailyStreak ?: user.dailyStreak}", color = FicgGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        }
+                        val xpValue = gamification?.xp ?: user.xp
+                        val progress = ((xpValue % 100) / 100f).coerceIn(0f, 1f)
+                        Box(modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                            Box(modifier = Modifier.fillMaxWidth(progress).fillMaxHeight().background(Brush.horizontalGradient(listOf(FicgPurple, FicgPink))))
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(enabled = !gamificationLoading && gamification?.claimedToday != true, onClick = {
+                                coroutine.launch {
+                                    gamificationLoading = true
+                                    gamificationMessage = ""
+                                    runCatching { api.claimDailyStreak() }.onSuccess { gamificationMessage = if (language == "ar") "ربحت 30 XP! أحسنت." else "You earned 30 XP!" }.onFailure { gamificationMessage = it.message ?: "Could not claim reward" }
+                                    runCatching { api.fetchGamificationOverview() }.onSuccess { gamification = it }
+                                    gamificationLoading = false
+                                }
+                            }, modifier = Modifier.weight(1f)) { Text(if (gamification?.claimedToday == true) (if (language == "ar") "تم استلام مكافأة اليوم" else "Claimed today") else (if (language == "ar") "استلام 30 XP" else "Claim 30 XP"), fontSize = 10.sp) }
+                            OutlinedButton(enabled = !gamificationLoading, onClick = {
+                                coroutine.launch {
+                                    gamificationLoading = true
+                                    runCatching { api.fetchGamificationOverview() }.onSuccess { gamification = it; gamificationMessage = "" }.onFailure { gamificationMessage = it.message ?: "Refresh failed" }
+                                    gamificationLoading = false
+                                }
+                            }) { Text(if (language == "ar") "تحديث" else "Refresh", fontSize = 10.sp) }
+                        }
+                        if (gamificationMessage.isNotBlank()) Text(gamificationMessage, fontSize = 11.sp, color = FicgMuted)
+                        if (gamificationLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        Text(if (language == "ar") "التزيينات" else "Cosmetics", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        val cosmetics = gamification?.cosmetics.orEmpty()
+                        if (cosmetics.isEmpty()) {
+                            Text(if (gamificationLoading) (if (language == "ar") "جارٍ التحميل…" else "Loading…") else (if (language == "ar") "لا توجد عناصر محمّلة. اضغط تحديث." else "No items loaded. Tap Refresh."), fontSize = 11.sp, color = FicgMuted)
+                        } else {
+                            cosmetics.forEach { cosmetic ->
+                                Row(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), RoundedCornerShape(10.dp)).padding(9.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Box(modifier = Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)).background(if (cosmetic.previewColor.startsWith("#")) parseHexColor(cosmetic.previewColor) else FicgPurple))
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(cosmetic.name, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(when { cosmetic.equipped -> if (language == "ar") "مفعّل" else "Equipped"; cosmetic.unlocked -> if (language == "ar") "متاح للتفعيل" else "Unlocked"; cosmetic.celebrityOnly -> if (language == "ar") "حصري للمشاهير الموثقين" else "Verified celebrities only"; else -> if (language == "ar") "يفتح في المستوى ${cosmetic.minLevel}" else "Unlocks at level ${cosmetic.minLevel}" }, fontSize = 9.sp, color = if (cosmetic.unlocked) FicgGreen else FicgMuted)
+                                    }
+                                    TextButton(enabled = cosmetic.unlocked && !cosmetic.equipped && !gamificationLoading, onClick = {
+                                        coroutine.launch {
+                                            gamificationLoading = true
+                                            runCatching { api.equipCosmetic(cosmetic.id) }.onSuccess { gamificationMessage = if (language == "ar") "تم تفعيل التزيين." else "Cosmetic equipped." }.onFailure { gamificationMessage = it.message ?: "Could not equip cosmetic" }
+                                            runCatching { api.fetchGamificationOverview() }.onSuccess { gamification = it }
+                                            gamificationLoading = false
+                                        }
+                                    }) { Text(if (cosmetic.equipped) (if (language == "ar") "مفعّل" else "On") else if (cosmetic.unlocked) (if (language == "ar") "تفعيل" else "Equip") else (if (language == "ar") "مقفل" else "Locked"), fontSize = 10.sp) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             // Follow Requests Inbox (for Private Accounts)
             if (followRequests.isNotEmpty()) {
                 item {
