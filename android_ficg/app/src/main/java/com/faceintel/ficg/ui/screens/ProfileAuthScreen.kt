@@ -112,6 +112,7 @@ fun ProfileAuthScreen(
     var followRequests by remember { mutableStateOf<List<FollowRequestItem>>(emptyList()) }
     var draftsList by remember { mutableStateOf<List<DraftItem>>(emptyList()) }
     var savedVideos by remember { mutableStateOf<List<ShortVideo>>(emptyList()) }
+    var savedPosts by remember { mutableStateOf<List<CommunityPost>>(emptyList()) }
     var repostsList by remember { mutableStateOf<List<ProfileRepost>>(emptyList()) }
     var sessionsList by remember { mutableStateOf<List<UserSessionItem>>(emptyList()) }
     var currentPw by remember { mutableStateOf("") }
@@ -170,6 +171,7 @@ fun ProfileAuthScreen(
             runCatching { api.fetchFollowRequests() }.onSuccess { followRequests = it }
             runCatching { api.fetchDrafts() }.onSuccess { draftsList = it }
             runCatching { api.fetchSavedVideos() }.onSuccess { savedVideos = it }
+            runCatching { api.fetchSavedPosts() }.onSuccess { savedPosts = it }
             runCatching { api.fetchProfileReposts(user.id) }.onSuccess { repostsList = it }
             runCatching { api.fetchSessions() }.onSuccess { sessionsList = it }
         } else {
@@ -180,6 +182,7 @@ fun ProfileAuthScreen(
             followRequests = emptyList()
             draftsList = emptyList()
             savedVideos = emptyList()
+            savedPosts = emptyList()
             repostsList = emptyList()
             sessionsList = emptyList()
         }
@@ -1007,7 +1010,7 @@ fun ProfileAuthScreen(
                     modifier = Modifier.fillMaxWidth().border(1.dp, FicgPurple.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("${extra.creatorStudioTitle} (${draftsList.size} · ${savedVideos.size})", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text("${extra.creatorStudioTitle} (${draftsList.size} · ${savedVideos.size + savedPosts.size})", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         draftsList.forEach { d ->
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Text("📝 ${d.title.ifBlank { d.content.take(30) }}", fontSize = 12.sp, modifier = Modifier.weight(1f))
@@ -1022,6 +1025,21 @@ fun ProfileAuthScreen(
                         }
                         savedVideos.take(5).forEach { sv ->
                             Text("🔖 ${sv.title} (@${sv.authorUsername})", fontSize = 12.sp, color = FicgMuted)
+                        }
+                        if (savedPosts.isNotEmpty()) {
+                            Text(if (language == "ar") "المنشورات المحفوظة (${savedPosts.size})" else "Saved posts (${savedPosts.size})", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = FicgPurpleGlow)
+                            savedPosts.take(5).forEach { saved ->
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text("🔖 ${saved.content.ifBlank { saved.gameName }.take(64)}", fontSize = 11.sp, modifier = Modifier.weight(1f), maxLines = 2)
+                                    TextButton(onClick = {
+                                        coroutine.launch {
+                                            runCatching { api.toggleSavedPost(saved.id) }.onSuccess {
+                                                savedPosts = savedPosts.filterNot { it.id == saved.id }
+                                            }
+                                        }
+                                    }) { Text(if (language == "ar") "إزالة" else "Remove", color = FicgRose, fontSize = 10.sp) }
+                                }
+                            }
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text("${if (language == "ar") "إعادات النشر" else "Reposts"} (${repostsList.size})", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = FicgRose)
