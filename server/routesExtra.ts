@@ -1716,12 +1716,13 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
   app.get('/api/saved/posts', (req, res) => {
     const session = requireAuth(req, res);
     if (!session) return;
-    const posts = db.prepare(
+    const savedRows = db.prepare(
       `SELECT sp.created_at AS saved_at, p.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.is_vip, g.name AS game_name
        FROM saved_posts sp JOIN community_posts p ON p.id = sp.post_id
        JOIN users u ON u.id = p.author_id LEFT JOIN games g ON g.id = p.game_id
-       WHERE sp.user_id = ? ORDER BY sp.created_at DESC LIMIT 100`
+       WHERE sp.user_id = ? AND p.moderation_status = 'active' ORDER BY sp.created_at DESC LIMIT 100`
     ).all(session.userId) as Array<Record<string, unknown>>;
+    const posts = savedRows.filter((post) => h.canViewUserContent(session.userId, String(post.author_id || '')));
     res.json({posts});
   });
 
