@@ -954,8 +954,8 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
   app.get('/api/stories/:id/viewers', (req, res) => {
     const session = requireAuth(req, res);
     if (!session) return;
-    const story = db.prepare('SELECT author_id, media_url FROM stories WHERE id = ?').get(req.params.id) as
-      | {author_id: string; media_url: string}
+    const story = db.prepare('SELECT author_id FROM stories WHERE id = ?').get(req.params.id) as
+      | {author_id: string}
       | undefined;
     if (!story || story.author_id !== session.userId) {
       res.status(403).json({error: 'قائمة المشاهدين تظهر لصاحب الستوري فقط'});
@@ -1157,8 +1157,8 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
   app.delete('/api/stories/:id', (req, res) => {
     const session = requireAuth(req, res);
     if (!session) return;
-    const story = db.prepare('SELECT author_id FROM stories WHERE id = ?').get(req.params.id) as
-      | {author_id: string}
+    const story = db.prepare('SELECT author_id, media_url FROM stories WHERE id = ?').get(req.params.id) as
+      | {author_id: string; media_url: string}
       | undefined;
     if (!story || story.author_id !== session.userId) {
       res.status(403).json({error: 'غير مصرح'});
