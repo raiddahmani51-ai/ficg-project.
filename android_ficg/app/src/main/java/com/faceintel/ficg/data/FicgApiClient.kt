@@ -542,6 +542,22 @@ class FicgApiClient(private val store: SecureTokenStore) {
         obj.optBoolean("liked") to obj.optInt("likesCount")
     }
 
+    suspend fun togglePostReaction(postId: String, reaction: String): Pair<String, Map<String, Int>> = withContext(Dispatchers.IO) {
+        val obj = executeJson("POST", "/api/posts/${Uri.encode(postId)}/reaction", JSONObject().put("reaction", reaction))
+        val countsObj = obj.optJSONObject("counts") ?: JSONObject()
+        val counts = countsObj.keys().asSequence().associateWith { key -> countsObj.optInt(key, 0) }
+        obj.optString("reaction") to counts
+    }
+
+    suspend fun toggleSavedPost(postId: String): Boolean = withContext(Dispatchers.IO) {
+        executeJson("POST", "/api/saved/posts", JSONObject().put("postId", postId)).optBoolean("saved")
+    }
+
+    suspend fun fetchSavedPostIds(): Set<String> = withContext(Dispatchers.IO) {
+        val arr = executeJson("GET", "/api/saved/posts").optJSONArray("posts") ?: JSONArray()
+        List(arr.length()) { i -> arr.optJSONObject(i)?.optString("id").orEmpty() }.filter { it.isNotBlank() }.toSet()
+    }
+
     suspend fun fetchComments(postId: String): List<PostComment> = withContext(Dispatchers.IO) {
         val obj = executeJson("GET", "/api/posts/$postId/comments")
         val arr = obj.optJSONArray("comments") ?: JSONArray()
