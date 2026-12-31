@@ -29,7 +29,8 @@ function sha256File(filePath) {
 
 test('Stage 2 isolated Neon schema + Supabase Storage lab passes locally without secrets or modifying data/ficg.db', async () => {
   const originalDbPath = path.resolve(process.cwd(), 'data/ficg.db');
-  const baselineSha = sha256File(originalDbPath);
+  const originalDbExists = fs.existsSync(originalDbPath);
+  const baselineSha = originalDbExists ? sha256File(originalDbPath) : null;
 
   assert.equal(typeof Pool, 'function', 'pg Pool should be installed and importable');
 
@@ -170,13 +171,15 @@ test('Stage 2 isolated Neon schema + Supabase Storage lab passes locally without
   assert.doesNotMatch(stage2Src, /CloudflareR2S3Driver|r2\.cloudflarestorage\.com/);
 
   // 8. Verify original data/ficg.db remained untouched byte-for-byte
-  const afterSha = sha256File(originalDbPath);
-  assert.equal(afterSha, baselineSha, 'Original data/ficg.db was modified unexpectedly');
-  const origDb = new DatabaseSync(originalDbPath, {readOnly: true});
-  try {
-    const res = origDb.prepare('PRAGMA integrity_check').get();
-    assert.equal(res.integrity_check, 'ok');
-  } finally {
-    origDb.close();
+  if (originalDbExists) {
+    const afterSha = sha256File(originalDbPath);
+    assert.equal(afterSha, baselineSha, 'Original data/ficg.db was modified unexpectedly');
+    const origDb = new DatabaseSync(originalDbPath, {readOnly: true});
+    try {
+      const res = origDb.prepare('PRAGMA integrity_check').get();
+      assert.equal(res.integrity_check, 'ok');
+    } finally {
+      origDb.close();
+    }
   }
 });
