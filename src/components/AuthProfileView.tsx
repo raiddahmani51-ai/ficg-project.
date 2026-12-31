@@ -332,6 +332,18 @@ export function AuthProfileView({
   }, [loadVipAndSafety]);
 
   useEffect(() => {
+    if (profileSection !== 'rewards' || !user || !navigator.onLine) return;
+    let active = true;
+    setGamificationLoading(true);
+    setGamificationError('');
+    apiRequest<typeof gamification & Record<string, unknown>>('/api/gamification/overview')
+      .then((result) => { if (active) { setGamification(result); setGamificationError(''); } })
+      .catch((error) => { if (active) setGamificationError(error instanceof Error ? error.message : 'تعذر تحميل مركز XP'); })
+      .finally(() => { if (active) setGamificationLoading(false); });
+    return () => { active = false; };
+  }, [profileSection, user?.id]);
+
+  useEffect(() => {
     if (!user || !navigator.onLine) { setGamification(null); setGamificationLoading(false); return; }
     let active = true;
     setGamificationLoading(true);
