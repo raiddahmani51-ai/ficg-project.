@@ -655,7 +655,8 @@ db.exec(`
     title_fr TEXT NOT NULL,
     preview_value TEXT NOT NULL,
     min_level INTEGER NOT NULL DEFAULT 1,
-    is_seasonal INTEGER NOT NULL DEFAULT 0
+    is_seasonal INTEGER NOT NULL DEFAULT 0,
+    celebrity_only INTEGER NOT NULL DEFAULT 0
   );
 
   CREATE TABLE IF NOT EXISTS user_cosmetics (
@@ -1003,6 +1004,7 @@ ensureColumn('users', 'parent_consent_verified', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'allow_comments_from', "TEXT NOT NULL DEFAULT 'everyone'");
 ensureColumn('users', 'allow_reposts', 'INTEGER NOT NULL DEFAULT 1');
 ensureColumn('users', 'is_celebrity_verified', 'INTEGER NOT NULL DEFAULT 0');
+ensureColumn('cosmetics_catalog', 'celebrity_only', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'last_daily_claim_at', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('users', 'daily_streak', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'token_version', 'INTEGER NOT NULL DEFAULT 1');
@@ -1471,11 +1473,11 @@ function seedDatabase() {
   const todayStr = nowIso.slice(0, 10);
 
   const insCosmetic = db.prepare(
-    `INSERT OR IGNORE INTO cosmetics_catalog (id, kind, code, title_ar, title_en, title_fr, preview_value, min_level, is_seasonal)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT OR IGNORE INTO cosmetics_catalog (id, kind, code, title_ar, title_en, title_fr, preview_value, min_level, is_seasonal, celebrity_only)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
   for (const c of SEED_COSMETICS) {
-    insCosmetic.run(c.id, c.kind, c.code, c.titleAr, c.titleEn, c.titleFr, c.previewValue, c.minLevel, c.isSeasonal);
+    insCosmetic.run(c.id, c.kind, c.code, c.titleAr, c.titleEn, c.titleFr, c.previewValue, c.minLevel, c.isSeasonal, c.celebrityOnly || 0);
   }
 
   const insSound = db.prepare(
