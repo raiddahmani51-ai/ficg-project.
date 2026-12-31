@@ -1971,7 +1971,6 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
         itemType: kind,
         minLevel,
         vipRequired,
-        celebrityOnly,
         previewColor: String(cos.preview_value || '#7C3AED'),
         unlocked,
         equipped,
@@ -2118,14 +2117,10 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     for (const slot of directSlots) {
       const requestedId = String(slot.value || '').trim();
       const directCosmetic = db
-         .prepare('SELECT id, kind, min_level, is_seasonal, celebrity_only FROM cosmetics_catalog WHERE id = ?')
-        .get(requestedId) as {id: string; kind: string; min_level: number; is_seasonal: number; celebrity_only: number} | undefined;
+         .prepare('SELECT id, kind, min_level, is_seasonal FROM cosmetics_catalog WHERE id = ?')
+        .get(requestedId) as {id: string; kind: string; min_level: number; is_seasonal: number} | undefined;
       if (!directCosmetic || directCosmetic.kind !== slot.expectedKind) {
         res.status(400).json({error: 'معرّف التزيين غير صالح'});
-        return;
-      }
-      if (directCosmetic.celebrity_only && !u.is_celebrity_verified) {
-        res.status(403).json({error: 'هذا التزيين حصري للمشاهير'});
         return;
       }
       const directUnlock = db.prepare('SELECT 1 FROM user_cosmetics WHERE user_id = ? AND cosmetic_id = ?').get(session.userId, requestedId);
