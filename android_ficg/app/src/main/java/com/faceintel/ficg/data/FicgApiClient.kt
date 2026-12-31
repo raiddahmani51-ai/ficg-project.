@@ -1544,7 +1544,8 @@ class FicgApiClient(private val store: SecureTokenStore) {
                     previewColor = co.optString("previewColor", "#7C3AED"),
                     unlocked = co.optBoolean("unlocked", false),
                     equipped = co.optBoolean("equipped", false),
-                    )
+                    celebrityOnly = co.optBoolean("celebrityOnly", false)
+                )
             },
             profileTheme = obj.optJSONObject("profileTheme")?.let { theme ->
                 ProfileTheme(
