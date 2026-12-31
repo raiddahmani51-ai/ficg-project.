@@ -1731,7 +1731,39 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
        JOIN users u ON u.id = p.author_id LEFT JOIN games g ON g.id = p.game_id
        WHERE sp.user_id = ? AND p.moderation_status = 'active' ORDER BY sp.created_at DESC LIMIT 100`
     ).all(session.userId) as Array<Record<string, unknown>>;
-    const posts = savedRows.filter((post) => h.canViewUserContent(session.userId, String(post.author_id || '')));
+    const posts = savedRows
+      .filter((post) => h.canViewUserContent(session.userId, String(post.author_id || '')))
+      .map((post) => ({
+        ...post,
+        authorId: String(post.author_id || ''),
+        authorUsername: String(post.username || ''),
+        authorDisplayName: String(post.display_name || ''),
+        authorAvatarColor: String(post.avatar_color || '#EC4899'),
+        authorAvatarUrl: String(post.avatar_url || ''),
+        authorAccountType: String(post.account_type || 'personal'),
+        authorIsVip: Boolean(post.is_vip),
+        authorIsCelebrityVerified: Boolean(post.is_celebrity_verified),
+        authorIsCreator: Boolean(post.author_is_creator),
+        authorLevel: Number(post.level || 1),
+        authorPlatforms: h.parsePlatformsJson(post.platforms_json),
+        gameId: String(post.game_id || ''),
+        gameName: String(post.game_name || post.game_id || ''),
+        countryCode: String(post.country_code || ''),
+        countryName: String(post.country_name || ''),
+        regionState: String(post.region_state || ''),
+        content: String(post.content || ''),
+        mediaUrl: String(post.media_url || ''),
+        mediaType: String(post.media_type || 'none'),
+        isTrending: Boolean(post.is_trending),
+        isPinned: Boolean(post.is_pinned),
+        isSpoiler: Boolean(post.is_spoiler),
+        commentsEnabled: post.allow_comments === undefined ? true : Boolean(post.allow_comments),
+        likesCount: Number(post.likes_count || 0),
+        commentsCount: Number(post.comments_count || 0),
+        repostsCount: Number(post.reposts_count || 0),
+        likedByMe: false,
+        createdAt: String(post.created_at || ''),
+      }));
     res.json({posts});
   });
 
