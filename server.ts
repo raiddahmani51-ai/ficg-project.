@@ -4670,6 +4670,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
     isRowMinor,
     getClientIp,
     checkPasswordChangeRateLimit,
+    safeCleanupUnusedMedia,
   });
 
   // Return explicit JSON 404 for unknown API paths instead of falling through to SPA HTML
