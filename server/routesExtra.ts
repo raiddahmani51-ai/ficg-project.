@@ -1724,7 +1724,9 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     const session = requireAuth(req, res);
     if (!session) return;
     const savedRows = db.prepare(
-      `SELECT sp.created_at AS saved_at, p.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.is_vip, g.name AS game_name
+      `SELECT sp.created_at AS saved_at, p.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, u.is_celebrity_verified,
+              (EXISTS (SELECT 1 FROM community_posts cp WHERE cp.author_id = u.id AND cp.moderation_status = 'active') OR EXISTS (SELECT 1 FROM short_videos cv WHERE cv.author_id = u.id AND cv.moderation_status = 'active')) AS author_is_creator,
+              u.level, u.platforms_json, u.country_name, g.name AS game_name
        FROM saved_posts sp JOIN community_posts p ON p.id = sp.post_id
        JOIN users u ON u.id = p.author_id LEFT JOIN games g ON g.id = p.game_id
        WHERE sp.user_id = ? AND p.moderation_status = 'active' ORDER BY sp.created_at DESC LIMIT 100`
