@@ -1742,8 +1742,7 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
         authorAvatarUrl: String(post.avatar_url || ''),
         authorAccountType: String(post.account_type || 'personal'),
         authorIsVip: Boolean(post.is_vip),
-        authorIsCelebrityVerified: Boolean(post.is_celebrity_verified),
-        authorIsCreator: Boolean(post.author_is_creator),
+                authorIsCreator: Boolean(post.author_is_creator),
         authorLevel: Number(post.level || 1),
         authorPlatforms: h.parsePlatformsJson(post.platforms_json),
         gameId: String(post.game_id || ''),
@@ -1913,7 +1912,6 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
 
     const today = new Date().toISOString().slice(0, 10);
     const userLevel = userStats ? Number(userStats.level || 1) : 1;
-    const isCelebrityVerified = Boolean(userStats?.isCelebrityVerified);
     const equippedFrameId = String(profileTheme.frameId || '');
     const equippedBgThemeId = String(profileTheme.bgThemeId || '');
     const equippedCoverId = String(profileTheme.coverId || '');
