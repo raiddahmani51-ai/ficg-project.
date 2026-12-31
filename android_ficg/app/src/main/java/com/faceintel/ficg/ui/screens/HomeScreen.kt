@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -73,6 +74,30 @@ fun HomeScreen(
     var publishing by remember { mutableStateOf(false) }
     var feedbackMsg by remember { mutableStateOf("") }
     var actionNotice by remember { mutableStateOf("") }
+    var savedPostIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var postReactions by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var postReactionCounts by remember { mutableStateOf<Map<String, Map<String, Int>>>(emptyMap()) }
+    var hiddenPostIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var newPostsCount by remember { mutableIntStateOf(0) }
+    var knownPostIds by remember { mutableStateOf<Set<String>?>(null) }
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(user?.id) {
+        if (user == null) savedPostIds = emptySet()
+        else runCatching { api.fetchSavedPostIds() }.onSuccess { savedPostIds = it }
+    }
+    LaunchedEffect(posts) {
+        val incomingIds = posts.map { it.id }.toSet()
+        if (incomingIds.isNotEmpty()) {
+            val known = knownPostIds
+            if (known == null) knownPostIds = incomingIds
+            else {
+                val added = incomingIds - known
+                if (added.isNotEmpty()) newPostsCount += added.size
+                knownPostIds = known + incomingIds
+            }
+        }
+    }
 
     var translatedMap by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var translatingPostKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -91,8 +116,8 @@ fun HomeScreen(
         selectedImageUri = uri
     }
 
-    val visiblePosts = remember(posts, selectedGameFilter) {
-        if (selectedGameFilter == "all") posts else posts.filter { it.gameId == selectedGameFilter }
+    val visiblePosts = remember(posts, selectedGameFilter, hiddenPostIds) {
+        posts.filter { post -> (selectedGameFilter == "all" || post.gameId == selectedGameFilter) && post.id !in hiddenPostIds }
     }
 
     fun countryDisplay(code: String, fallback: String): String {
@@ -101,10 +126,24 @@ fun HomeScreen(
     }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        if (newPostsCount > 0) {
+            item {
+                Button(
+                    onClick = {
+                        newPostsCount = 0
+                        coroutine.launch { listState.animateScrollToItem(0) }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = FicgPurple)
+                ) { Text(if (language == "ar") "$newPostsCount منشور جديد — اعرض الأحدث" else "$newPostsCount new posts — show latest") }
+            }
+        }
+
         // Hero Banner
         item {
             Box(
