@@ -553,7 +553,7 @@ fun ProfileAuthScreen(
                     "frame-champion-emerald" -> Color(0xFF10B981)
                     else -> null
                 }
-                val profileSurface = when (equippedTheme?.bgThemeId) {
+                val profileSurface = if (!user.isCelebrityVerified) MaterialTheme.colorScheme.surface else when (equippedTheme?.bgThemeId) {
                     "theme-obsidian-pro" -> Color(0xFF130F21)
                     "theme-celebrity-spectrum" -> Color(0xFF21113D)
                     else -> MaterialTheme.colorScheme.surface
