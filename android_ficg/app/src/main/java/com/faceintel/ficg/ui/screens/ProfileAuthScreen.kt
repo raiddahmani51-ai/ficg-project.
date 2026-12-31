@@ -1,5 +1,6 @@
 package com.faceintel.ficg.ui.screens
 
+import android.content.Intent
 import android.util.Base64
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -920,6 +921,19 @@ fun ProfileAuthScreen(
                                     gamificationLoading = false
                                 }
                             }) { Text(if (language == "ar") "تحديث" else "Refresh", fontSize = 10.sp) }
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val cardText = "FACE INTEL COMMUNITY GAMING • ${user.displayName} • Level ${gamification?.level ?: user.level} • ${gamification?.xp ?: user.xp} XP • ${gamification?.dailyStreak ?: user.dailyStreak} day streak"
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, cardText)
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, if (language == "ar") "مشاركة بطاقة اللاعب" else "Share player card"))
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (language == "ar") "مشاركة بطاقة اللاعب" else "Share player card", fontSize = 11.sp)
                         }
                         if (gamificationMessage.isNotBlank()) Text(gamificationMessage, fontSize = 11.sp, color = FicgMuted)
                         if (gamificationLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
