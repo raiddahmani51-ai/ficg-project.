@@ -1002,6 +1002,7 @@ ensureColumn('users', 'parent_guardian_email', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('users', 'parent_consent_verified', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'allow_comments_from', "TEXT NOT NULL DEFAULT 'everyone'");
 ensureColumn('users', 'allow_reposts', 'INTEGER NOT NULL DEFAULT 1');
+ensureColumn('users', 'is_celebrity_verified', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'last_daily_claim_at', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('users', 'daily_streak', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('users', 'token_version', 'INTEGER NOT NULL DEFAULT 1');
