@@ -545,7 +545,6 @@ function sanitizeUser(row: DbUserRow | Record<string, unknown>) {
   const vip = resolveServerVerifiedVip(id);
   const minor = isRowMinor(r);
   const profileTheme = safeParseJson<Record<string, unknown>>(r.profile_theme_json, {});
-  if (!Boolean(r.is_celebrity_verified)) profileTheme.bgThemeId = '';
   return {
     id,
     username: String(r.username),
@@ -2202,7 +2201,7 @@ app.use('/uploads', express.static(uploadsDir, {index: false, maxAge: '1d'}));
     const whereSql = `WHERE ${whereClauses.join(' AND ')}`;
     const rows = db
       .prepare(
-        `SELECT p.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, u.is_celebrity_verified, (EXISTS (SELECT 1 FROM community_posts cp WHERE cp.author_id = u.id AND cp.moderation_status = 'active') OR EXISTS (SELECT 1 FROM short_videos cv WHERE cv.author_id = u.id AND cv.moderation_status = 'active')) AS author_is_creator, u.level, u.platforms_json, u.country_name, g.name as game_name
+        `SELECT p.*, u.username, u.display_name, u.avatar_color, u.avatar_url, u.account_type, u.is_minor, u.is_vip, (EXISTS (SELECT 1 FROM community_posts cp WHERE cp.author_id = u.id AND cp.moderation_status = 'active') OR EXISTS (SELECT 1 FROM short_videos cv WHERE cv.author_id = u.id AND cv.moderation_status = 'active')) AS author_is_creator, u.level, u.platforms_json, u.country_name, g.name as game_name
          FROM community_posts p
          JOIN users u ON u.id = p.author_id
          LEFT JOIN games g ON g.id = p.game_id
