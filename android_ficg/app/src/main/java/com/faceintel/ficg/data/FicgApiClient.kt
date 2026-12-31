@@ -1544,8 +1544,7 @@ class FicgApiClient(private val store: SecureTokenStore) {
                     previewColor = co.optString("previewColor", "#7C3AED"),
                     unlocked = co.optBoolean("unlocked", false),
                     equipped = co.optBoolean("equipped", false),
-                    celebrityOnly = co.optBoolean("celebrityOnly", false)
-                )
+                    )
             },
             profileTheme = obj.optJSONObject("profileTheme")?.let { theme ->
                 ProfileTheme(
@@ -1897,7 +1896,6 @@ class FicgApiClient(private val store: SecureTokenStore) {
                 authorDisplayName = p.optString("authorDisplayName"),
                 authorAvatarColor = p.optString("authorAvatarColor", "#EC4899"),
                 authorIsVip = p.optBoolean("authorIsVip"),
-                authorIsCelebrityVerified = p.optBoolean("authorIsCelebrityVerified", false),
                 authorIsCreator = p.optBoolean("authorIsCreator", false),
                 authorAccountType = p.optString("authorAccountType", "personal"),
                 authorLevel = p.optInt("authorLevel", 1),
@@ -1936,7 +1934,6 @@ class FicgApiClient(private val store: SecureTokenStore) {
                 authorDisplayName = v.optString("authorDisplayName"),
                 authorAvatarColor = v.optString("authorAvatarColor", "#EC4899"),
                 authorIsVip = v.optBoolean("authorIsVip"),
-                authorIsCelebrityVerified = v.optBoolean("authorIsCelebrityVerified", false),
                 authorIsCreator = v.optBoolean("authorIsCreator", false),
                 authorAccountType = v.optString("authorAccountType", "personal"),
                 authorLevel = v.optInt("authorLevel", 1),
