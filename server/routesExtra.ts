@@ -1768,6 +1768,26 @@ export function registerExtendedRoutes(app: express.Express, h: RouteContextHelp
     }
   });
 
+  // Official celebrity verification is admin-controlled; users cannot award this badge to themselves.
+  app.post('/api/admin/users/:id/celebrity-verification', (req, res) => {
+    if (!h.extractAdminSession(req)) {
+      res.status(403).json({error: 'هذه العملية متاحة للإدارة فقط'});
+      return;
+    }
+    const verified = (req.body as Record<string, unknown>)?.verified === true ? 1 : 0;
+    const target = db.prepare('SELECT id FROM users WHERE id = ?').get(req.params.id) as {id: string} | undefined;
+    if (!target) {
+      res.status(404).json({error: 'الحساب غير موجود'});
+      return;
+    }
+    db.prepare('UPDATE users SET is_celebrity_verified = ? WHERE id = ?').run(verified, target.id);
+    db.prepare('INSERT INTO moderation_audit_logs (id, admin_label, action, target_type, target_id, reason, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
+      `mod-${crypto.randomUUID()}`, 'admin-session', verified ? 'verify_celebrity' : 'revoke_celebrity_verification', 'user', target.id,
+      String((req.body as Record<string, unknown>)?.reason || '').slice(0, 240), new Date().toISOString()
+    );
+    res.json({ok: true, isCelebrityVerified: Boolean(verified)});
+  });
+
   // ==================== 5. XP, QUESTS, CHALLENGES, SEASONS, COSMETICS ====================
 
   app.get('/api/gamification/overview', (req, res) => {
