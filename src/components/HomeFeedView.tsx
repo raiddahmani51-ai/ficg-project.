@@ -393,7 +393,7 @@ export function HomeFeedView({
       }
     }
     try {
-      await navigator.clipboard.writeText(post.content);
+      await navigator.clipboard.writeText(shareUrl);
       setCopiedPostId(post.id);
       setTimeout(() => setCopiedPostId(null), 1500);
     } catch {
