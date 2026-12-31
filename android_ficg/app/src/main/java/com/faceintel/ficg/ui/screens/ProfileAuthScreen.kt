@@ -541,18 +541,43 @@ fun ProfileAuthScreen(
             // Active Player Profile (with Golden VIP frame when server-verified VIP)
             item {
                 val vipFrame = vipStatus?.isVip ?: user.isVip
+                val equippedTheme = gamification?.profileTheme
+                val frameColor = when (equippedTheme?.frameId) {
+                    "frame-neon-violet" -> Color(0xFF9333EA)
+                    "frame-cyber-pink" -> Color(0xFFEC4899)
+                    "frame-champion-emerald" -> Color(0xFF10B981)
+                    else -> null
+                }
+                val profileSurface = when (equippedTheme?.bgThemeId) {
+                    "theme-obsidian-pro" -> Color(0xFF130F21)
+                    "theme-celebrity-spectrum" -> Color(0xFF21113D)
+                    else -> MaterialTheme.colorScheme.surface
+                }
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surface,
+                    color = profileSurface,
                     modifier = Modifier
                         .fillMaxWidth()
                         .border(
-                            if (vipFrame) 2.dp else 1.dp,
-                            if (vipFrame) FicgGold else FicgPink.copy(alpha = 0.3f),
+                            if (vipFrame || frameColor != null) 2.dp else 1.dp,
+                            if (vipFrame) FicgGold else frameColor ?: FicgPink.copy(alpha = 0.3f),
                             RoundedCornerShape(16.dp)
                         )
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (!equippedTheme?.coverId.isNullOrBlank()) {
+                            val coverBrush = if (equippedTheme?.coverId == "cover-citadel-glow") {
+                                Brush.horizontalGradient(listOf(Color(0xFF0891B2), Color(0xFF7C3AED), Color(0xFFBE185D)))
+                            } else {
+                                Brush.horizontalGradient(listOf(Color(0xFF312E81), Color(0xFF7C3AED), Color(0xFFBE185D)))
+                            }
+                            Box(
+                                modifier = Modifier.fillMaxWidth().height(72.dp).clip(RoundedCornerShape(10.dp)).background(coverBrush),
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                Text(if (language == "ar") "غلاف الملف الشخصي" else "PROFILE COVER", modifier = Modifier.padding(horizontal = 12.dp), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            }
+                        }
                         if (vipFrame) {
                             Box(
                                 modifier = Modifier
@@ -585,7 +610,7 @@ fun ProfileAuthScreen(
                                         .size(64.dp)
                                         .clip(CircleShape)
                                         .background(parseHexColor(user.avatarColor))
-                                        .then(if (vipFrame) Modifier.border(2.5.dp, FicgGold, CircleShape) else Modifier)
+                                        .then(if (vipFrame) Modifier.border(2.5.dp, FicgGold, CircleShape) else if (frameColor != null) Modifier.border(2.5.dp, frameColor, CircleShape) else Modifier)
                                         .clickable(enabled = !avatarBusy) { avatarPicker.launch("image/*") },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -608,6 +633,9 @@ fun ProfileAuthScreen(
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(user.displayName, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                    if (!equippedTheme?.badgeId.isNullOrBlank()) {
+                                        Text(if (language == "ar") "★ وسام الموسم" else "★ Season badge", color = FicgGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
                                     Text(if (language == "ar") "اضغط على الصورة لتغييرها" else "Tap photo to change", fontSize = 10.sp, color = FicgPink)
                                     Text("@${user.username} · Lv.${user.level} (${user.xp} XP)", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     UserBadgesRow(
