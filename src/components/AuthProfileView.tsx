@@ -211,7 +211,7 @@ export function AuthProfileView({
   const [myReposts, setMyReposts] = useState<Array<{id: string; target_type: string; target_id: string; created_at: string; title?: string; caption?: string; media_url?: string; cover_url?: string; game_name?: string; original_username?: string; original_display_name?: string}>>([]);
   const [gamification, setGamification] = useState<{
     xp: number; level: number; dailyStreak: number; claimedToday: boolean;
-    cosmetics: Array<{id: string; kind: string; title: string; minLevel: number; unlocked: boolean; equipped: boolean; previewColor: string}>;
+    cosmetics: Array<{id: string; kind: string; title: string; minLevel: number; unlocked: boolean; equipped: boolean; previewColor: string; celebrityOnly: boolean}>;
   } | null>(null);
   const [gamificationNotice, setGamificationNotice] = useState('');
   const [gamificationLoading, setGamificationLoading] = useState(false);
