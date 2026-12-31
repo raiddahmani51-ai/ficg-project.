@@ -61,6 +61,7 @@ export function AdminSyncView({
   const [reports, setReports] = useState<AdminReportItem[]>([]);
   const [vipTargetUsername, setVipTargetUsername] = useState('');
   const [vipPlanCode, setVipPlanCode] = useState('vip_monthly');
+  const [celebrityTarget, setCelebrityTarget] = useState('');
 
   const loadReports = async () => {
     try {
@@ -164,6 +165,20 @@ export function AdminSyncView({
       setFeedback('تم تنفيذ إجراء الإشراف وتحديث حالة البلاغ.');
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'فشل تنفيذ الإجراء');
+    }
+  };
+
+  const handleCelebrityVerification = async (verified: boolean) => {
+    setFeedback('');
+    try {
+      const result = await apiRequest<{isCelebrityVerified:boolean}>(`/api/admin/users/${encodeURIComponent(celebrityTarget.trim())}/celebrity-verification`, {
+        method: 'POST',
+        body: JSON.stringify({verified, reason: 'Admin reviewed public-figure verification'}),
+      });
+      setFeedback(result.isCelebrityVerified ? 'تم منح شارة الشخصية العامة الموثقة.' : 'تم سحب شارة التوثيق.');
+      setCelebrityTarget('');
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'تعذر تحديث شارة التوثيق.');
     }
   };
 
@@ -464,6 +479,19 @@ export function AdminSyncView({
                 سحب VIP
               </button>
             </div>
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-sky-500/30 bg-white dark:bg-[#090612] p-6 space-y-4">
+          <h2 className="font-display text-lg font-bold text-slate-900 dark:text-[#F4F2ED] flex items-center gap-2">
+            <Shield className="h-5 w-5 text-sky-500" />
+            <span>شارة الشخصيات العامة فقط</span>
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-[#9CA3AF]">هذه الشارة ليست متاحة للمستخدمين العاديين؛ يمنحها المدير يدوياً بعد التحقق من هوية شخصية عامة أو صانع محتوى معروف.</p>
+          <input type="text" dir="ltr" value={celebrityTarget} onChange={(e) => setCelebrityTarget(e.target.value)} placeholder="اسم المستخدم" className="w-full rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-black px-3 py-2 text-sm text-slate-900 dark:text-[#F4F2ED]" />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => handleCelebrityVerification(true)} disabled={!celebrityTarget.trim()} className="rounded-lg bg-sky-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">منح شارة موثّق</button>
+            <button type="button" onClick={() => handleCelebrityVerification(false)} disabled={!celebrityTarget.trim()} className="rounded-lg border border-rose-500/40 px-4 py-2 text-xs font-semibold text-rose-500 disabled:opacity-50">سحب الشارة</button>
           </div>
         </section>
       </div>
