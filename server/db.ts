@@ -1477,7 +1477,7 @@ function seedDatabase() {
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
   for (const c of SEED_COSMETICS) {
-    insCosmetic.run(c.id, c.kind, c.code, c.titleAr, c.titleEn, c.titleFr, c.previewValue, c.minLevel, c.isSeasonal, c.celebrityOnly || 0);
+    insCosmetic.run(c.id, c.kind, c.code, c.titleAr, c.titleEn, c.titleFr, c.previewValue, c.minLevel, c.isSeasonal, 0);
   }
   db.prepare("UPDATE cosmetics_catalog SET celebrity_only = 1 WHERE kind = 'theme'").run();
 
