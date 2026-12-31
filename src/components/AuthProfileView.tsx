@@ -35,6 +35,8 @@ import {
   translateErrorCode,
 } from '../i18n/translations';
 import {ApiError, apiRequest, setMemoryTokens} from '../services/api';
+import viceHorizonCover from '../assets/images/hero_vice_sunset_1795272301879.jpg';
+import citadelGlowCover from '../assets/images/game_sandbox_citadel_1795906642285.jpg';
 import {
   AccountType,
   BlockedUserItem,
@@ -1199,7 +1201,7 @@ export function AuthProfileView({
               </button>
             </div>
 
-            {user.profileTheme?.coverId && <div aria-label={language === 'ar' ? 'غلاف الملف الشخصي' : 'Profile cover'} className="h-24 sm:h-32 -mx-2 rounded-2xl border border-white/10 bg-gradient-to-r from-[#312E81] via-[#7C3AED] to-[#BE185D]" style={{backgroundImage: user.profileTheme.coverId === 'cover-vice-horizon' ? "linear-gradient(90deg,rgba(20,10,45,.25),rgba(20,10,45,.35)),url('/src/assets/images/hero_vice_sunset_1795272301879.jpg')" : user.profileTheme.coverId === 'cover-citadel-glow' ? "linear-gradient(90deg,rgba(20,10,45,.25),rgba(20,10,45,.35)),url('/src/assets/images/game_sandbox_citadel_1795906642285.jpg')" : undefined, backgroundSize:'cover', backgroundPosition:'center'}} />}
+            {user.profileTheme?.coverId && <div aria-label={language === 'ar' ? 'غلاف الملف الشخصي' : 'Profile cover'} className="h-24 sm:h-32 -mx-2 rounded-2xl border border-white/10 bg-gradient-to-r from-[#312E81] via-[#7C3AED] to-[#BE185D]" style={{backgroundImage: user.profileTheme.coverId === 'cover-vice-horizon' ? "linear-gradient(90deg,rgba(20,10,45,.25),rgba(20,10,45,.35)),url('${viceHorizonCover}')" : user.profileTheme.coverId === 'cover-citadel-glow' ? "linear-gradient(90deg,rgba(20,10,45,.25),rgba(20,10,45,.35)),url('${citadelGlowCover}')" : undefined, backgroundSize:'cover', backgroundPosition:'center'}} />}
 
             {/* Centered Neon Profile Showcase (Matching Reference #2) */}
             <div className="flex flex-col items-center text-center space-y-4 pb-6 border-b border-slate-200 dark:border-white/10">
