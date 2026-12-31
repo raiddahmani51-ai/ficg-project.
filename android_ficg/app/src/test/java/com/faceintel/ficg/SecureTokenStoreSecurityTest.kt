@@ -85,7 +85,7 @@ private class FailingCryptoProvider : TokenCryptoProvider {
 }
 
 class SecureTokenStoreSecurityTest {
-    private val prodDefault = "https://ficg-project.onrender.com"
+    private val prodDefault = "https://ais-dev-n5sy25ucnd3vdvqcc3qwwt-1015787591101.europe-west2.run.app"
 
     @Test
     fun storesEncryptedTokenAndDecryptsRoundTrip() {
@@ -145,8 +145,9 @@ class SecureTokenStoreSecurityTest {
 
         val badUrls = listOf(
             "http://ficg-project.onrender.com",
-            "https://ficg-project.onrender.com:8443",
-            "https://ficg-project.onrender.com/custom-path",
+            "https://ais-dev-n5sy25ucnd3vdvqcc3qwwt-1015787591101.europe-west2.run.app:8443",
+            "https://ais-dev-n5sy25ucnd3vdvqcc3qwwt-1015787591101.europe-west2.run.app/custom-path",
+            "https://ficg-project.onrender.com",
             "https://api.faceintel-gaming.com/",
             "https://evil-attacker.example.com",
             "http://10.0.2.2:3000",
@@ -167,7 +168,7 @@ class SecureTokenStoreSecurityTest {
             assertNull(storage.getString("server_base_url"))
         }
 
-        store.setServerBaseUrl("https://ficg-project.onrender.com/api/health")
+        store.setServerBaseUrl("https://ais-dev-n5sy25ucnd3vdvqcc3qwwt-1015787591101.europe-west2.run.app/api/health")
         assertEquals(prodDefault, store.getServerBaseUrl())
     }
 
@@ -193,7 +194,7 @@ class SecureTokenStoreSecurityTest {
             "https://169.254.169.254",
             "https://172.16.0.1",
             "https://0.0.0.0",
-            "//ficg-project.onrender.com",
+            "//ais-dev-n5sy25ucnd3vdvqcc3qwwt-1015787591101.europe-west2.run.app",
             "ftp://ficg-project.onrender.com"
         )
 
