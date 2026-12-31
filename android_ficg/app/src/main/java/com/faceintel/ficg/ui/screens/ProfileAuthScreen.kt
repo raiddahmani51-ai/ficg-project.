@@ -561,6 +561,7 @@ fun ProfileAuthScreen(
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = profileSurface,
+                    contentColor = if (equippedTheme?.bgThemeId == "theme-obsidian-pro" || equippedTheme?.bgThemeId == "theme-celebrity-spectrum") Color.White else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .fillMaxWidth()
                         .border(
