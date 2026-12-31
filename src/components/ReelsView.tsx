@@ -47,6 +47,7 @@ import {
 } from '../utils/videoUpload';
 import {AvatarBadge} from './AvatarBadge';
 import {UserBadges} from './UserBadges';
+import {MediaEditor} from './MediaEditor';
 
 interface ReelsViewProps {
   language: LanguageCode;
@@ -157,6 +158,7 @@ export function ReelsView({
   const [uploadSoundId, setUploadSoundId] = useState('');
   const [uploadIsSpoiler, setUploadIsSpoiler] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [showVideoEditor, setShowVideoEditor] = useState(false);
   const [uploadStage, setUploadStage] = useState<'idle' | 'compressing' | 'uploading'>('idle');
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState('');
@@ -741,6 +743,22 @@ export function ReelsView({
 
       {/* Upload Video Panel */}
       {showUploadPanel && (
+        <>
+        {showVideoEditor && selectedFile && (
+          <MediaEditor
+            file={selectedFile}
+            mediaType="video"
+            language={language}
+            onCancel={() => {
+              setShowVideoEditor(false);
+              setSelectedFile(null);
+            }}
+            onApply={(editedFile) => {
+              setSelectedFile(editedFile);
+              setShowVideoEditor(false);
+            }}
+          />
+        )}
         <form
           onSubmit={handleUploadSubmit}
           className="rounded-2xl border border-[#9333EA]/45 bg-white dark:bg-[#090612] p-5 sm:p-6 space-y-4 shadow-xl"
@@ -850,6 +868,7 @@ export function ReelsView({
               onChange={(e) => {
                 const f = e.target.files?.[0] || null;
                 setSelectedFile(f);
+                setShowVideoEditor(Boolean(f));
                 setUploadError('');
                 if (f && f.size > MAX_VIDEO_BYTES * 2) {
                   setUploadError(
@@ -907,6 +926,7 @@ export function ReelsView({
             </button>
           </div>
         </form>
+        </>
       )}
 
       {selectedSoundId && (
@@ -1202,6 +1222,7 @@ export function ReelsView({
                           <span className="truncate text-sm font-bold drop-shadow">
                             @{video.authorUsername || video.authorDisplayName}
                           </span>
+                          {video.authorIsCreator && <span title="صانع محتوى نشط في FICG" className="inline-flex items-center gap-1 rounded-md border border-fuchsia-500/40 bg-fuchsia-500/10 px-1.5 py-0.5 text-[10px] font-bold text-fuchsia-700 dark:text-fuchsia-300">★ Creator</span>}
                           {video.authorIsVip && (
                             <BadgeCheck className="h-4 w-4 shrink-0 text-[#38BDF8] fill-[#38BDF8]/20" />
                           )}

@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Ban,
+  Bookmark,
   Check,
   Crown,
   Eye,
@@ -10,6 +11,7 @@ import {
   Gamepad2,
   Globe2,
   Heart,
+  ImagePlus,
   Languages,
   MapPin,
   MessageCircle,
@@ -28,14 +30,16 @@ import {
   UserPlus,
   Users,
   WifiOff,
+  X,
 } from 'lucide-react';
-import {FormEvent, useEffect, useState} from 'react';
+import {FormEvent, useEffect, useRef, useState} from 'react';
 import {
   getLanguageDir,
   getTranslations,
   translateErrorCode,
 } from '../i18n/translations';
 import {ApiError, apiRequest} from '../services/api';
+import {uploadMediaWithProgress} from '../utils/videoUpload';
 import {translateTextViaServer} from '../services/translate';
 import {
   AppTab,
@@ -54,6 +58,7 @@ import {
 } from '../types/ficg';
 import {AvatarBadge} from './AvatarBadge';
 import {MediaFrame} from './MediaFrame';
+import {MediaEditor} from './MediaEditor';
 import {StoriesBarView} from './StoriesBarView';
 import {UserBadges} from './UserBadges';
 
@@ -118,6 +123,8 @@ export function HomeFeedView({
   };
 
   const [postContent, setPostContent] = useState('');
+  const [postImageFile, setPostImageFile] = useState<File | null>(null);
+  const [showPostEditor, setShowPostEditor] = useState(false);
   const [postGameId, setPostGameId] = useState('gta6');
   const [postIsSpoiler, setPostIsSpoiler] = useState(false);
   const [postAllowComments, setPostAllowComments] = useState(true);
@@ -135,9 +142,34 @@ export function HomeFeedView({
   const [translateCommentErrors, setTranslateCommentErrors] = useState<Record<string, string>>({});
   const [revealedSpoilerIds, setRevealedSpoilerIds] = useState<Record<string, boolean>>({});
   const [repostedOverrides, setRepostedOverrides] = useState<Record<string, number>>({});
+  const [savedPostIds, setSavedPostIds] = useState<Record<string, boolean>>({});
+  const [postReactionState, setPostReactionState] = useState<Record<string, {reaction:string;counts:Record<string,number>}>>({});
   const [selectedGameFilter, setSelectedGameFilter] = useState('all');
   const [feedSectionFilter, setFeedSectionFilter] = useState<'all' | 'news' | 'community' | 'videos'>('all');
   const [previewVideos, setPreviewVideos] = useState<ShortVideo[]>([]);
+  const [newPostsCount, setNewPostsCount] = useState(0);
+  const [hiddenPostIds, setHiddenPostIds] = useState<Record<string, boolean>>({});
+  const knownPostIdsRef = useRef<string[] | null>(null);
+
+  useEffect(() => {
+    const currentIds = posts.map((post) => post.id);
+    if (currentIds.length === 0) return;
+    if (knownPostIdsRef.current === null) {
+      knownPostIdsRef.current = currentIds;
+      return;
+    }
+    const known = new Set(knownPostIdsRef.current);
+    const incoming = currentIds.filter((id) => !known.has(id)).length;
+    if (incoming > 0) setNewPostsCount((count) => count + incoming);
+    knownPostIdsRef.current = Array.from(new Set([...knownPostIdsRef.current, ...currentIds]));
+  }, [posts]);
+
+  useEffect(() => {
+    if (!user || !navigator.onLine) { setSavedPostIds({}); return; }
+    apiRequest<{posts: Array<{id:string}>}>('/api/saved/posts')
+      .then((res) => setSavedPostIds(Object.fromEntries((res.posts || []).map((p) => [p.id, true]))))
+      .catch(() => {});
+  }, [user?.id]);
 
   useEffect(() => {
     if (!navigator.onLine) return;
@@ -158,10 +190,8 @@ export function HomeFeedView({
   const [actionNotice, setActionNotice] = useState('');
   const [sentFriendIds, setSentFriendIds] = useState<Record<string, boolean>>({});
 
-  const visiblePosts =
-    selectedGameFilter === 'all'
-      ? posts
-      : posts.filter((p) => p.gameId === selectedGameFilter);
+  const visiblePosts = (selectedGameFilter === 'all' ? posts : posts.filter((p) => p.gameId === selectedGameFilter))
+    .filter((post) => !hiddenPostIds[post.id]);
 
   const activeCountry =
     countries.find((c) => c.code === activeCountryCode) || countries[0];
@@ -173,12 +203,15 @@ export function HomeFeedView({
       onNavigateTab('profile');
       return;
     }
-    if (postContent.trim().length < 3) {
+    if (postContent.trim().length < 3 && !postImageFile) {
       setPostError(t.errPostLength);
       return;
     }
     setSubmittingPost(true);
     try {
+      const uploadedImage = postImageFile
+        ? await uploadMediaWithProgress(postImageFile, postImageFile.type || 'image/jpeg', () => {}, 'general')
+        : null;
       await apiRequest('/api/posts', {
         method: 'POST',
         body: JSON.stringify({
@@ -186,9 +219,12 @@ export function HomeFeedView({
           gameId: postGameId,
           isSpoiler: postIsSpoiler,
           allowComments: postAllowComments,
+          mediaUrl: uploadedImage?.url || '',
+          mediaType: uploadedImage ? 'image' : 'none',
         }),
       });
       setPostContent('');
+      setPostImageFile(null);
       setPostIsSpoiler(false);
       onPostCreated();
     } catch (err) {
@@ -357,7 +393,7 @@ export function HomeFeedView({
       }
     }
     try {
-      await navigator.clipboard.writeText(post.content);
+      await navigator.clipboard.writeText(shareUrl);
       setCopiedPostId(post.id);
       setTimeout(() => setCopiedPostId(null), 1500);
     } catch {
@@ -387,6 +423,11 @@ export function HomeFeedView({
     } catch {
       // ignore
     }
+  };
+
+  const handleHidePost = (postId: string) => {
+    setHiddenPostIds((prev) => ({...prev, [postId]: true}));
+    setActionNotice(language === 'ar' ? 'تم إخفاء المنشور من خلاصتك.' : 'Post hidden from your feed.');
   };
 
   const handleBlockAuthor = async (authorId: string) => {
@@ -437,6 +478,23 @@ export function HomeFeedView({
         setActionNotice(err.message);
       }
     }
+  };
+
+  const handleQuickReaction = async (post: CommunityPost, reaction: string) => {
+    if (!user) { onNavigateTab('profile'); return; }
+    try {
+      const res = await apiRequest<{reaction:string;counts:Record<string,number>}>(`/api/posts/${encodeURIComponent(post.id)}/reaction`, {method:'POST',body:JSON.stringify({reaction})});
+      setPostReactionState((prev)=>({...prev,[post.id]:{reaction:res.reaction,counts:res.counts}}));
+    } catch { /* keep feed responsive if offline */ }
+  };
+
+  const handleSavePost = async (post: CommunityPost) => {
+    if (!user) { onNavigateTab('profile'); return; }
+    try {
+      const res = await apiRequest<{saved:boolean}>('/api/saved/posts', {method:'POST', body:JSON.stringify({postId:post.id})});
+      setSavedPostIds((prev) => ({...prev, [post.id]:res.saved}));
+      setActionNotice(language === 'ar' ? (res.saved ? 'تم حفظ المنشور.' : 'تمت إزالة المنشور من المحفوظات.') : (res.saved ? 'Post saved.' : 'Post removed from saved.'));
+    } catch (err) { if (err instanceof ApiError) setActionNotice(err.message); }
   };
 
   const handlePinPost = async (postId: string) => {
@@ -530,6 +588,13 @@ export function HomeFeedView({
           <span>{t.syncNow}</span>
         </button>
       </div>
+
+      {newPostsCount > 0 && (
+        <button type="button" onClick={() => { setNewPostsCount(0); window.scrollTo({top: 0, behavior: 'smooth'}); }} className="sticky top-3 z-30 mx-auto flex items-center gap-2 rounded-full border border-[#A855F7]/40 bg-[#21113D] px-4 py-2 text-xs font-bold text-white shadow-lg">
+          <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+          {language === 'ar' ? `${newPostsCount} منشور جديد — اعرض الجديد` : `${newPostsCount} new posts — show latest`}
+        </button>
+      )}
 
       {/* Hero Banner Matching FICG Reference Identity */}
       <section className="relative overflow-hidden rounded-3xl border border-slate-200 dark:border-[#9333EA]/35 bg-white dark:bg-[#07040E] shadow-xl dark:shadow-[0_0_45px_-16px_rgba(236,72,153,0.45)]">
@@ -860,6 +925,21 @@ export function HomeFeedView({
             onSubmit={handlePublishPost}
             className="rounded-2xl border border-slate-200 dark:border-[#9333EA]/30 bg-white dark:bg-[#090612] p-4 space-y-3"
           >
+            {showPostEditor && postImageFile && (
+              <MediaEditor
+                file={postImageFile}
+                mediaType="image"
+                language={language}
+                onCancel={() => {
+                  setShowPostEditor(false);
+                  setPostImageFile(null);
+                }}
+                onApply={(editedFile) => {
+                  setPostImageFile(editedFile);
+                  setShowPostEditor(false);
+                }}
+              />
+            )}
             <textarea
               value={postContent}
               onChange={(e) => setPostContent(e.target.value)}
@@ -867,6 +947,36 @@ export function HomeFeedView({
               placeholder={user ? t.createPostPlaceholder : t.guestPostPrompt}
               className="w-full resize-none rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black p-3 text-sm text-slate-900 dark:text-[#F4F2ED] placeholder-slate-400 focus:border-[#EC4899] focus:outline-none"
             />
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#9333EA]/35 bg-[#9333EA]/10 px-3 py-2 text-xs font-semibold text-[#A855F7] hover:border-[#EC4899]">
+                <ImagePlus className="h-4 w-4" />
+                <span>{language === 'ar' ? 'إضافة صورة' : 'Add photo'}</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (!file) return;
+                    if (file.size > 25 * 1024 * 1024) {
+                      setPostError(language === 'ar' ? 'الصورة كبيرة جداً. اختر صورة أصغر.' : 'Image is too large. Choose a smaller image.');
+                      event.target.value = '';
+                      return;
+                    }
+                    setPostError('');
+                    setPostImageFile(file);
+                    setShowPostEditor(true);
+                    event.target.value = '';
+                  }}
+                />
+              </label>
+              {postImageFile && (
+                <span className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-2 text-[11px] text-slate-600 dark:bg-white/5 dark:text-slate-300">
+                  {postImageFile.name}
+                  <button type="button" onClick={() => setPostImageFile(null)} aria-label={language === 'ar' ? 'إزالة الصورة' : 'Remove photo'} className="text-rose-500"><X className="h-3.5 w-3.5" /></button>
+                </span>
+              )}
+            </div>
             {postError && <p className="text-xs text-[#F43F5E]">{postError}</p>}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2.5">
@@ -981,6 +1091,7 @@ export function HomeFeedView({
                             <span>{post.authorDisplayName}</span>
                             <UserBadges
                               isVip={post.authorIsVip}
+                              isCreator={post.authorIsCreator}
                               accountType={post.authorAccountType}
                               level={post.authorLevel}
                               platforms={post.authorPlatforms}
@@ -1059,6 +1170,7 @@ export function HomeFeedView({
                             >
                               <Flag className="h-3.5 w-3.5" />
                             </button>
+                            <button type="button" onClick={() => handleHidePost(post.id)} title={language === 'ar' ? 'إخفاء المنشور' : 'Hide post'} aria-label={language === 'ar' ? 'إخفاء المنشور' : 'Hide post'} className="inline-flex h-7 items-center justify-center rounded-md border border-slate-200 dark:border-white/10 px-2 text-[10px] text-slate-500 hover:text-[#A855F7] cursor-pointer">{language === 'ar' ? 'إخفاء' : 'Hide'}</button>
                             <button
                               type="button"
                               onClick={() => handleBlockAuthor(post.authorId)}
@@ -1113,7 +1225,8 @@ export function HomeFeedView({
                           <MediaFrame
                             src={post.mediaUrl}
                             alt={post.gameName}
-                            className="aspect-video w-full rounded-lg"
+                            className={post.mediaType === 'image' ? 'max-h-[560px] w-full rounded-lg' : 'aspect-video w-full rounded-lg'}
+                            imgClassName={post.mediaType === 'image' ? 'max-h-[560px] object-contain' : ''}
                           />
                         )}
                       </>
@@ -1133,6 +1246,10 @@ export function HomeFeedView({
                             {likeState.count} {t.likesWord}
                           </span>
                         </button>
+
+                        <div className="flex items-center gap-1" aria-label={language === 'ar' ? 'تفاعلات سريعة' : 'Quick reactions'}>
+                          {['❤️','🔥','😂','😮'].map((emoji) => <button key={emoji} type="button" onClick={() => handleQuickReaction(post,emoji)} aria-label={emoji} title={emoji} className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-1 text-[11px] cursor-pointer ${postReactionState[post.id]?.reaction === emoji ? 'bg-[#A855F7]/20 ring-1 ring-[#A855F7]/50' : 'hover:bg-slate-100 dark:hover:bg-white/10'}`}><span>{emoji}</span>{(postReactionState[post.id]?.counts?.[emoji] || 0) > 0 && <span className="text-[9px]">{postReactionState[post.id].counts[emoji]}</span>}</button>)}
+                        </div>
 
                         {post.allowComments !== false && (
                           <button
@@ -1159,6 +1276,11 @@ export function HomeFeedView({
                             </span>
                           </button>
                         )}
+
+                        <button type="button" onClick={() => handleSavePost(post)} aria-label={language === 'ar' ? 'حفظ المنشور' : 'Save post'} title={language === 'ar' ? 'حفظ المنشور' : 'Save post'} className={`inline-flex items-center gap-1.5 cursor-pointer ${savedPostIds[post.id] ? 'text-[#A855F7] font-semibold' : 'hover:text-[#A855F7]'}`}>
+                          <Bookmark className={`h-3.5 w-3.5 ${savedPostIds[post.id] ? 'fill-current' : ''}`} />
+                          <span>{savedPostIds[post.id] ? (language === 'ar' ? 'محفوظ' : 'Saved') : (language === 'ar' ? 'حفظ' : 'Save')}</span>
+                        </button>
 
                         <button
                           type="button"

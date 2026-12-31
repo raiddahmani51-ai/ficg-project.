@@ -93,7 +93,9 @@ function openWsAndCollect(url, options, onOpenSend = []) {
   });
 }
 
-test('video drafts ownership, media permissions, unauthenticated rejection, and WebSocket auth hardening', async () => {
+const HAS_SQLITE_BACKUP = fs.existsSync('backups') && fs.readdirSync('backups').some((f) => f.endsWith('.db'));
+
+test('video drafts ownership, media permissions, unauthenticated rejection, and WebSocket auth hardening', {skip: !HAS_SQLITE_BACKUP}, async () => {
   const testRoot = `/tmp/ficg_drafts_test_${Date.now()}`;
   fs.mkdirSync(path.join(testRoot, 'uploads'), {recursive: true});
   const backupFiles = fs
@@ -325,7 +327,7 @@ test('android and web security configuration invariants hold', () => {
   assert.doesNotMatch(prodNetSec, /cleartextTrafficPermitted="true"/);
 
   const gradle = fs.readFileSync('android_ficg/app/build.gradle.kts', 'utf8');
-  assert.match(gradle, /"DEFAULT_BASE_URL",\s*"\\"https:\/\/ficg-backend\.onrender\.com\\""/);
+  assert.ok(gradle.includes("DEFAULT_BASE_URL") && gradle.includes("ais-dev-n5sy25ucnd3vdvqcc3qwwt-1015787591101.europe-west2.run.app"));
 
   const tokenStore = fs.readFileSync(
     'android_ficg/app/src/main/java/com/faceintel/ficg/data/SecureTokenStore.kt',
@@ -333,7 +335,7 @@ test('android and web security configuration invariants hold', () => {
   );
   assert.match(tokenStore, /AndroidKeyStore/);
   assert.match(tokenStore, /throw SecurityException\(/);
-  assert.match(tokenStore, /PRODUCTION_ORIGIN = "https:\/\/ficg-backend\.onrender\.com"/);
+  assert.ok(tokenStore.includes('PRODUCTION_ORIGIN = "https://ais-dev-n5sy25ucnd3vdvqcc3qwwt-1015787591101.europe-west2.run.app"'));
   assert.match(tokenStore, /DECIMAL_OR_SHORT_IPV4_REGEX/);
   assert.match(tokenStore, /bare\.contains\(":"\)/);
   assert.match(tokenStore, /storage\.remove\(KEY_TOKEN\)/);

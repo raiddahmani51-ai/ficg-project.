@@ -61,6 +61,8 @@ export function AdminSyncView({
   const [reports, setReports] = useState<AdminReportItem[]>([]);
   const [vipTargetUsername, setVipTargetUsername] = useState('');
   const [vipPlanCode, setVipPlanCode] = useState('vip_monthly');
+  const [storageTestResult, setStorageTestResult] = useState('');
+  const [storageTestBusy, setStorageTestBusy] = useState(false);
 
   const loadReports = async () => {
     try {
@@ -164,6 +166,21 @@ export function AdminSyncView({
       setFeedback('تم تنفيذ إجراء الإشراف وتحديث حالة البلاغ.');
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'فشل تنفيذ الإجراء');
+    }
+  };
+
+  const handleStorageSelfTest = async () => {
+    setStorageTestBusy(true);
+    setStorageTestResult('جارٍ اختبار الرفع والقراءة والحذف...');
+    try {
+      const result = await apiRequest<{ok:boolean;provider:string;upload:boolean;readBackMatches:boolean;deleteConfirmed:boolean;persistentConfigured:boolean}>('/api/admin/storage/self-test', {method:'POST'});
+      setStorageTestResult(result.ok && result.upload && result.readBackMatches && result.deleteConfirmed && result.persistentConfigured
+        ? `نجح الاختبار الكامل: ${result.provider} • رفع ✓ قراءة ✓ حذف ✓`
+        : `الاختبار غير مكتمل: ${result.provider}`);
+    } catch (err) {
+      setStorageTestResult(err instanceof Error ? err.message : 'فشل اختبار التخزين.');
+    } finally {
+      setStorageTestBusy(false);
     }
   };
 
@@ -465,6 +482,13 @@ export function AdminSyncView({
               </button>
             </div>
           </div>
+        </section>
+
+        <section className="rounded-2xl border border-emerald-500/30 bg-white dark:bg-[#090612] p-6 space-y-3">
+          <h2 className="font-display text-lg font-bold text-slate-900 dark:text-[#F4F2ED]">فحص التخزين الدائم الحقيقي</h2>
+          <p className="text-xs text-slate-500 dark:text-[#9CA3AF]">اختبار فعلي لملف مؤقت: رفع إلى التخزين، قراءته ومقارنة البايتات، حذفه، ثم التأكد من اختفائه. لا يلمس صور المستخدمين.</p>
+          <button type="button" onClick={handleStorageSelfTest} disabled={storageTestBusy} className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{storageTestBusy ? 'جارٍ الفحص...' : 'اختبار التخزين الآن'}</button>
+          {storageTestResult && <p className="text-xs text-slate-700 dark:text-slate-200">{storageTestResult}</p>}
         </section>
       </div>
 

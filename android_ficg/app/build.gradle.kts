@@ -28,7 +28,7 @@ android {
         buildConfigField(
             "String",
             "DEFAULT_BASE_URL",
-            "\"https://ficg-project.onrender.com\""
+            "\"https://ais-dev-n5sy25ucnd3vdvqcc3qwwt-1015787591101.europe-west2.run.app\""
         )
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

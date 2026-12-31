@@ -307,6 +307,15 @@ class FicgApiClient(private val store: SecureTokenStore) {
         parseUser(meObj)
     }
 
+    suspend fun updateAvatar(mimeType: String, base64: String): UserProfile = withContext(Dispatchers.IO) {
+        val body = JSONObject().apply {
+            put("mimeType", mimeType)
+            put("base64", base64)
+        }
+        val obj = executeJson("POST", "/api/profile/avatar", body)
+        parseUser(obj.getJSONObject("user"))
+    }
+
     suspend fun updateProfile(
         displayName: String,
         countryCode: String,
@@ -533,6 +542,26 @@ class FicgApiClient(private val store: SecureTokenStore) {
         obj.optBoolean("liked") to obj.optInt("likesCount")
     }
 
+    suspend fun togglePostReaction(postId: String, reaction: String): Pair<String, Map<String, Int>> = withContext(Dispatchers.IO) {
+        val obj = executeJson("POST", "/api/posts/${Uri.encode(postId)}/reaction", JSONObject().put("reaction", reaction))
+        val countsObj = obj.optJSONObject("counts") ?: JSONObject()
+        val counts = countsObj.keys().asSequence().associateWith { key -> countsObj.optInt(key, 0) }
+        obj.optString("reaction") to counts
+    }
+
+    suspend fun toggleSavedPost(postId: String): Boolean = withContext(Dispatchers.IO) {
+        executeJson("POST", "/api/saved/posts", JSONObject().put("postId", postId)).optBoolean("saved")
+    }
+
+    suspend fun fetchSavedPostIds(): Set<String> = withContext(Dispatchers.IO) {
+        val arr = executeJson("GET", "/api/saved/posts").optJSONArray("posts") ?: JSONArray()
+        List(arr.length()) { i -> arr.optJSONObject(i)?.optString("id").orEmpty() }.filter { it.isNotBlank() }.toSet()
+    }
+
+    suspend fun fetchSavedPosts(): List<CommunityPost> = withContext(Dispatchers.IO) {
+        parsePosts(executeJson("GET", "/api/saved/posts").optJSONArray("posts"))
+    }
+
     suspend fun fetchComments(postId: String): List<PostComment> = withContext(Dispatchers.IO) {
         val obj = executeJson("GET", "/api/posts/$postId/comments")
         val arr = obj.optJSONArray("comments") ?: JSONArray()
@@ -637,6 +666,24 @@ class FicgApiClient(private val store: SecureTokenStore) {
             put("targetId", targetId)
         }
         executeJson("POST", "/api/reposts", body).optBoolean("reposted")
+    }
+
+    suspend fun fetchProfileReposts(userId: String): List<ProfileRepost> = withContext(Dispatchers.IO) {
+        val obj = executeJson("GET", "/api/profiles/${Uri.encode(userId)}")
+        val arr = obj.optJSONArray("reposts") ?: JSONArray()
+        List(arr.length()) { i ->
+            val item = arr.getJSONObject(i)
+            ProfileRepost(
+                id = item.optString("id"),
+                targetType = item.optString("target_type"),
+                targetId = item.optString("target_id"),
+                title = item.optString("title"),
+                caption = item.optString("caption"),
+                gameName = item.optString("game_name"),
+                originalUsername = item.optString("original_username"),
+                originalDisplayName = item.optString("original_display_name")
+            )
+        }
     }
 
     suspend fun fetchVideoComments(videoId: String): List<VideoComment> = withContext(Dispatchers.IO) {
@@ -1498,7 +1545,15 @@ class FicgApiClient(private val store: SecureTokenStore) {
                     unlocked = co.optBoolean("unlocked", false),
                     equipped = co.optBoolean("equipped", false)
                 )
-            }
+            },
+            profileTheme = obj.optJSONObject("profileTheme")?.let { theme ->
+                ProfileTheme(
+                    frameId = theme.optString("frameId"),
+                    bgThemeId = theme.optString("bgThemeId"),
+                    coverId = theme.optString("coverId"),
+                    badgeId = theme.optString("badgeId")
+                )
+            } ?: ProfileTheme()
         )
     }
 
@@ -1661,6 +1716,7 @@ class FicgApiClient(private val store: SecureTokenStore) {
             vipPlanCode = if (u.isNull("vipPlanCode")) null else u.optString("vipPlanCode"),
             vipExpiresAt = if (u.isNull("vipExpiresAt")) null else u.optString("vipExpiresAt"),
             avatarColor = u.optString("avatarColor", "#EC4899"),
+            avatarUrl = u.optString("avatarUrl", ""),
             bio = u.optString("bio"),
             xp = u.optInt("xp", 0),
             level = u.optInt("level", 1),
@@ -1839,6 +1895,7 @@ class FicgApiClient(private val store: SecureTokenStore) {
                 authorDisplayName = p.optString("authorDisplayName"),
                 authorAvatarColor = p.optString("authorAvatarColor", "#EC4899"),
                 authorIsVip = p.optBoolean("authorIsVip"),
+                authorIsCreator = p.optBoolean("authorIsCreator", false),
                 authorAccountType = p.optString("authorAccountType", "personal"),
                 authorLevel = p.optInt("authorLevel", 1),
                 isSpecialFollower = p.optBoolean("isSpecialFollower", false),
@@ -1876,6 +1933,7 @@ class FicgApiClient(private val store: SecureTokenStore) {
                 authorDisplayName = v.optString("authorDisplayName"),
                 authorAvatarColor = v.optString("authorAvatarColor", "#EC4899"),
                 authorIsVip = v.optBoolean("authorIsVip"),
+                authorIsCreator = v.optBoolean("authorIsCreator", false),
                 authorAccountType = v.optString("authorAccountType", "personal"),
                 authorLevel = v.optInt("authorLevel", 1),
                 isSpecialFollower = v.optBoolean("isSpecialFollower", false),

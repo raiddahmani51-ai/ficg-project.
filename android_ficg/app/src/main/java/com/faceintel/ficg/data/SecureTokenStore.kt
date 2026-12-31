@@ -119,8 +119,8 @@ private class AndroidKeyStoreCryptoProvider : TokenCryptoProvider {
 }
 
 object ServerUrlPolicy {
-    const val PRODUCTION_ORIGIN = "https://ficg-project.onrender.com"
-    private const val PRODUCTION_HOST = "ficg-project.onrender.com"
+    const val PRODUCTION_ORIGIN = "https://ais-dev-n5sy25ucnd3vdvqcc3qwwt-1015787591101.europe-west2.run.app"
+    private const val PRODUCTION_HOST = "ais-dev-n5sy25ucnd3vdvqcc3qwwt-1015787591101.europe-west2.run.app"
     private val DECIMAL_OR_SHORT_IPV4_REGEX =
         Regex("^(?:0x[0-9a-f]+|0[0-7]*|\\d+)(?:\\.(?:0x[0-9a-f]+|0[0-7]*|\\d+)){0,3}$", RegexOption.IGNORE_CASE)
     private val API_SUFFIXES = listOf("/api/auth/register", "/api/auth/login", "/api/health", "/api")
