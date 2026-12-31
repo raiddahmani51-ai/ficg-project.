@@ -42,7 +42,7 @@ test('Stage 2 isolated Neon schema + Supabase Storage lab passes locally without
   assert.throws(() => assertSafePostgresSchemaName('ficg_stage2_lab_1; DROP TABLE users'), /Refusing unsafe/);
   assert.equal(assertSafePostgresSchemaName('ficg_stage2_lab_test_1'), 'ficg_stage2_lab_test_1');
 
-  // 3. Test Neon schema isolation, transaction rollback on error, and 73-table ETL parity locally
+  // 3. Test Neon schema isolation, transaction rollback on error, and 75-table ETL parity locally
   const sandboxRoot = `/tmp/ficg_stage2_test_${Date.now()}`;
   const fixture = buildSyntheticSqliteSandbox(sandboxRoot);
   const mockSupa = await startMockSupabaseStorageServer(path.join(sandboxRoot, 'supabase_bucket'));
@@ -54,7 +54,7 @@ test('Stage 2 isolated Neon schema + Supabase Storage lab passes locally without
     const pgState = mockPg.getState();
 
     assert.equal(pgRes.schemaName, schemaName);
-    assert.equal(pgRes.tablesCreated, 73);
+    assert.equal(pgRes.tablesCreated, 75);
     assert.equal(pgRes.indexesCreated, 29);
     assert.ok(pgRes.rowsMigrated >= 25);
     assert.equal(pgRes.parityMatched, true);
@@ -154,7 +154,7 @@ test('Stage 2 isolated Neon schema + Supabase Storage lab passes locally without
     // 6. Full end-to-end Stage 2 local runner
     const full = await runStage2LocalExperiment();
     assert.equal(full.mode, 'local-isolated');
-    assert.equal(full.tablesCreated, 73);
+    assert.equal(full.tablesCreated, 75);
     assert.equal(full.indexesCreated, 29);
     assert.equal(full.parityMatched, true);
     assert.equal(full.onConflictTested, true);
