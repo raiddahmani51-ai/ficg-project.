@@ -93,7 +93,9 @@ function openWsAndCollect(url, options, onOpenSend = []) {
   });
 }
 
-test('video drafts ownership, media permissions, unauthenticated rejection, and WebSocket auth hardening', async () => {
+const HAS_SQLITE_BACKUP = fs.existsSync('backups') && fs.readdirSync('backups').some((f) => f.endsWith('.db'));
+
+test('video drafts ownership, media permissions, unauthenticated rejection, and WebSocket auth hardening', {skip: !HAS_SQLITE_BACKUP}, async () => {
   const testRoot = `/tmp/ficg_drafts_test_${Date.now()}`;
   fs.mkdirSync(path.join(testRoot, 'uploads'), {recursive: true});
   const backupFiles = fs
