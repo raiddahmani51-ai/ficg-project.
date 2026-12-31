@@ -240,7 +240,7 @@ fun UserBadgesRow(
                 Row(modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Star, contentDescription = "Creator", tint = Color(0xFFEC4899), modifier = Modifier.size(10.dp))
                     Spacer(Modifier.width(3.dp))
-                    Text("Creator", color = Color(0xFFEC4899), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(if (language == "ar") "صانع محتوى" else "Creator", color = Color(0xFFEC4899), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
