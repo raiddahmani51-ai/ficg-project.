@@ -317,8 +317,7 @@ export function AuthProfileView({
       setMyReposts(profRes.reposts || []);
       setSessions(sessRes.sessions || []);
       setCurrentSessionId(sessRes.currentSessionId || '');
-      const gameRes = await apiRequest<typeof gamification & Record<string, unknown>>('/api/gamification/overview').catch(() => null);
-      if (gameRes) setGamification(gameRes);
+
     } catch {
       // ignore offline
     }
@@ -327,6 +326,15 @@ export function AuthProfileView({
   useEffect(() => {
     loadVipAndSafety();
   }, [loadVipAndSafety]);
+
+  useEffect(() => {
+    if (!user || !navigator.onLine) { setGamification(null); return; }
+    let active = true;
+    apiRequest<typeof gamification & Record<string, unknown>>('/api/gamification/overview')
+      .then((result) => { if (active) setGamification(result); })
+      .catch(() => { if (active) setGamification(null); });
+    return () => { active = false; };
+  }, [user?.id]);
 
   const activeCountryCode = user ? editCountryCode : countryCode;
   const selectedCountry =
